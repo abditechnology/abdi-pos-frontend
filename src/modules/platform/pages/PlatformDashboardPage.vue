@@ -20,7 +20,7 @@
         </BaseButton>
         <BaseButton variant="primary" @click="isTenantModalOpen = true">
           <template #icon><AppIcon name="plus" :size="16" /></template>
-          + Tambah Tenant Baru
+          Tambah Tenant Baru
         </BaseButton>
       </div>
     </section>
@@ -236,7 +236,11 @@
           </div>
 
           <div class="audit-list">
+            <div v-if="!platformStore.auditLogs || platformStore.auditLogs.length === 0" class="py-6 text-center text-xs text-slate-400">
+              Belum ada aktivitas audit log.
+            </div>
             <div
+              v-else
               v-for="log in (platformStore.auditLogs?.slice(0, 4) || [])"
               :key="log.id"
               class="audit-item"
@@ -268,7 +272,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { usePlatformStore } from '../stores/platformStore'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import BaseBadge from '../../../shared/components/ui/BaseBadge.vue'
@@ -277,6 +281,13 @@ import TenantModal from '../components/TenantModal.vue'
 import PlanModal from '../components/PlanModal.vue'
 
 const platformStore = usePlatformStore()
+
+onMounted(async () => {
+  await Promise.allSettled([
+    platformStore.fetchPlatformPlans(),
+    platformStore.fetchTenants()
+  ])
+})
 
 const formatNumber = (num) => new Intl.NumberFormat('id-ID').format(Number(num) || 0)
 

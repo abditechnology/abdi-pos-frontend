@@ -15,7 +15,7 @@
 
       <BaseButton variant="primary" size="lg" @click="openCreateModal">
         <template #icon><AppIcon name="plus" :size="18" /></template>
-        + Tambah Tenant Baru
+        Tambah Tenant Baru
       </BaseButton>
     </header>
 
@@ -228,7 +228,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePlatformStore } from '../stores/platformStore'
 import { useAuthStore } from '../../../shared/stores/authStore'
@@ -245,6 +245,13 @@ const router = useRouter()
 const platformStore = usePlatformStore()
 const authStore = useAuthStore()
 const toast = useToast()
+
+onMounted(async () => {
+  await Promise.all([
+    platformStore.fetchTenants(),
+    platformStore.fetchPlatformPlans()
+  ])
+})
 
 const formatNumber = (num) => new Intl.NumberFormat('id-ID').format(Number(num) || 0)
 

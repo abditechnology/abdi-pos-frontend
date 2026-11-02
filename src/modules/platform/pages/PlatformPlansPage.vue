@@ -15,7 +15,7 @@
 
       <BaseButton variant="primary" size="lg" @click="openCreateModal">
         <template #icon><AppIcon name="plus" :size="18" /></template>
-        + Buat Paket Baru
+        Buat Paket Baru
       </BaseButton>
     </header>
 

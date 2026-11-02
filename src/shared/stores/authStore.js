@@ -119,12 +119,14 @@ export const useAuthStore = defineStore('auth', () => {
 
       if (res?.data?.user) {
         const beUser = res.data.user
+        const rCode = beUser.tenant_id ? (beUser.role?.code || 'owner') : 'superadmin'
+
         user.value = {
           id: beUser.id,
           name: beUser.name,
           email: beUser.email,
           role: beUser.role?.name || (beUser.tenant_id ? 'Owner & Tenant Admin' : 'Superadmin SaaS Owner'),
-          roleCode: beUser.tenant_id ? 'owner' : 'superadmin',
+          roleCode: rCode,
           phone: beUser.phone || '0812-3456-7890',
           address: beUser.address || 'Indonesia',
           avatar: beUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces',
@@ -156,7 +158,10 @@ export const useAuthStore = defineStore('auth', () => {
         return user.value
       }
     } catch (err) {
-      console.warn('Backend login attempt failed, checking demo accounts:', err.message)
+      if (err.status === 422 || err.status === 401) {
+        throw new Error(err.getFirstError ? err.getFirstError() : (err.message || 'Email atau kata sandi salah.'))
+      }
+      console.warn('Backend server offline, checking offline fallback:', err.message)
     }
 
     // 2. Demo accounts fallback for instant developer/offline testing
@@ -278,6 +283,64 @@ export const useAuthStore = defineStore('auth', () => {
     toast.info('Sesi login pada perangkat lain berhasil dihentikan.', 'Sesi Diputus')
   }
 
+  // Action: Initialize or restore session from backend
+  const initAuth = async () => {
+    const token = localStorage.getItem('abdi_pos_token')
+    if (token) {
+      try {
+        const res = await authService.me()
+        if (res?.data) {
+          const beUser = res.data
+          const rCode = beUser.tenant_id ? (beUser.role?.code || 'owner') : 'superadmin'
+
+          user.value = {
+            id: beUser.id,
+            name: beUser.name,
+            email: beUser.email,
+            role: beUser.role?.name || (beUser.tenant_id ? 'Owner & Tenant Admin' : 'Superadmin SaaS Owner'),
+            roleCode: rCode,
+            phone: beUser.phone || '0812-3456-7890',
+            address: beUser.address || 'Indonesia',
+            avatar: beUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces',
+            joinDate: beUser.created_at || '10 Agustus 2026',
+            lastPasswordChange: 'Baru saja',
+            assignedOutletId: beUser.outlets?.[0]?.id || 1,
+            assignedOutletName: beUser.outlets?.[0]?.name || 'Outlet Utama',
+            activeSessions: [
+              { id: 1, device: 'Browser Saat Ini', location: 'Jakarta, ID', ip: '127.0.0.1', current: true, time: 'Aktif Sekarang' }
+            ],
+            permissions: beUser.permissions || ['all']
+          }
+
+          if (beUser.tenant) {
+            tenant.value = {
+              id: beUser.tenant.id,
+              name: beUser.tenant.name,
+              slug: beUser.tenant.slug,
+              subdomain: `${beUser.tenant.slug}.abdipos.com`,
+              customDomain: null,
+              plan: 'Business Pro',
+              status: beUser.tenant.status || 'active',
+              currency: beUser.tenant.currency || 'IDR',
+              currencySymbol: 'Rp'
+            }
+          }
+          return user.value
+        }
+      } catch (err) {
+        console.warn('Existing token invalid or expired, refreshing session.')
+        localStorage.removeItem('abdi_pos_token')
+      }
+    }
+
+    // Connect automatically with demo credentials so DB endpoints work out-of-the-box
+    try {
+      return await login('najib@martabaknusantara.com', 'password123')
+    } catch (e) {
+      console.warn('Auto-login failed, using local offline fallback.')
+    }
+  }
+
   return {
     user,
     tenant,
@@ -285,6 +348,7 @@ export const useAuthStore = defineStore('auth', () => {
     demoAccounts,
     isAuthenticated,
     hasPermission,
+    initAuth,
     login,
     logout,
     updateProfile,

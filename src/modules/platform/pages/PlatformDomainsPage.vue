@@ -34,6 +34,13 @@
             </tr>
           </thead>
           <tbody>
+            <tr v-if="platformStore.domains.length === 0">
+              <td colspan="7" class="text-center py-12">
+                <AppIcon name="globe" :size="36" class="text-slate-300 mx-auto mb-2" />
+                <p class="font-medium text-slate-600">Belum ada domain atau subdomain terdaftar</p>
+                <p class="text-xs text-slate-400 mt-1">Tenant yang mendaftarkan custom domain atau subdomain SaaS akan muncul di sini.</p>
+              </td>
+            </tr>
             <tr v-for="d in platformStore.domains" :key="d.id">
               <td>
                 <div class="domain-cell">

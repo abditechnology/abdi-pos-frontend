@@ -13,6 +13,12 @@
     </div>
 
     <div class="products-list">
+      <div v-if="products.length === 0" class="empty-state py-8 text-center">
+        <AppIcon name="package" :size="32" class="text-slate-300 mx-auto mb-2" />
+        <p class="text-sm font-medium text-slate-600">Belum ada data menu terlaris</p>
+        <p class="text-xs text-slate-400 mt-1">Data menu terlaris akan otomatis terhitung saat transaksi kasir selesai.</p>
+      </div>
+
       <div
         v-for="(product, idx) in products"
         :key="product.id"
@@ -51,51 +57,39 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
+import { useTransactionStore } from '../../transactions/stores/transactionStore'
 
-const products = [
-  {
-    id: 1,
-    name: 'Terang Bulan Spesial Coklat Keju',
-    category: 'Terang Bulan',
-    soldCount: 84,
-    revenue: 3360000
-  },
-  {
-    id: 2,
-    name: 'Martabak Telur Bebek Double Daging',
-    category: 'Martabak Telur',
-    soldCount: 68,
-    revenue: 3060000
-  },
-  {
-    id: 3,
-    name: 'Terang Bulan Red Velvet Cream Cheese',
-    category: 'Terang Bulan',
-    soldCount: 52,
-    revenue: 2600000
-  },
-  {
-    id: 4,
-    name: 'Martabak Tipis Kering (Tipker) Coklat',
-    category: 'Martabak Kering',
-    soldCount: 45,
-    revenue: 1125000
-  },
-  {
-    id: 5,
-    name: 'Es Teh Manis Jumbo Nusantara',
-    category: 'Minuman',
-    soldCount: 110,
-    revenue: 660000
-  }
-]
+const transactionStore = useTransactionStore()
+
+const products = computed(() => {
+  const itemMap = {}
+  ;(transactionStore.transactions || [])
+    .filter(t => t.status === 'PAID')
+    .forEach(t => {
+      (t.items || []).forEach(it => {
+        const key = it.name
+        if (!itemMap[key]) {
+          itemMap[key] = {
+            id: key,
+            name: it.name,
+            category: 'Menu Utama',
+            soldCount: 0,
+            revenue: 0
+          }
+        }
+        itemMap[key].soldCount += Number(it.qty) || 1
+        itemMap[key].revenue += Number(it.subtotal || (it.qty * it.price)) || 0
+      })
+    })
+  return Object.values(itemMap).sort((a, b) => b.soldCount - a.soldCount).slice(0, 5)
+})
 
 const maxSold = computed(() => {
-  return Math.max(...products.map(p => p.soldCount), 1)
+  return Math.max(...products.value.map(p => p.soldCount), 1)
 })
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat('id-ID').format(num)
+  return new Intl.NumberFormat('id-ID').format(num || 0)
 }
 </script>
 

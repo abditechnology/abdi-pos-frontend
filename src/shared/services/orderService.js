@@ -30,6 +30,13 @@ export const orderService = {
   },
 
   /**
+   * Update order status (KDS Kanban)
+   */
+  async updateOrderStatus(orderId, status) {
+    return await apiClient.patch(`/tenant/orders/${orderId}/status`, { status })
+  },
+
+  /**
    * Void / cancel order
    */
   async voidOrder(orderId, data = {}) {

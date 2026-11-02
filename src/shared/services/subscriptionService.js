@@ -38,6 +38,19 @@ export const subscriptionService = {
   async getAdminInvoices() {
     return await apiClient.get('/admin/billing/invoices')
   },
+
+  // ---- Platform Superadmin Tenants ----------------------------------------
+  async getTenants() {
+    return await apiClient.get('/admin/tenants')
+  },
+
+  async getTenant(id) {
+    return await apiClient.get(`/admin/tenants/${id}`)
+  },
+
+  async updateTenant(id, data) {
+    return await apiClient.put(`/admin/tenants/${id}`, data)
+  },
 }
 
 export default subscriptionService

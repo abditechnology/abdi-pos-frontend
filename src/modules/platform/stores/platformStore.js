@@ -35,8 +35,8 @@ export const usePlatformStore = defineStore('platform', () => {
       code: 'ekonomis',
       name: 'Ekonomis UMKM',
       badge: 'Paling Terjangkau',
-      priceMonthly: 49000,
-      priceYearly: 490000,
+      priceMonthly: 59000,
+      priceYearly: 590000,
       maxOutlets: 1,
       maxStaff: 2,
       maxProducts: 20,
@@ -107,162 +107,14 @@ export const usePlatformStore = defineStore('platform', () => {
     }
   ])
 
-  // 2. Data Tenant (Klien Bisnis yang Terdaftar di SaaS Anda)
-  const tenants = ref([
-    {
-      id: 101,
-      name: 'Martabak & Terang Bulan Nusantara',
-      slug: 'martabak-nusantara',
-      subdomain: 'martabaknusantara.abdipos.com',
-      customDomain: 'martabaknusantara.id',
-      ownerName: 'Ahmad Najib',
-      ownerEmail: 'najib@martabaknusantara.com',
-      phone: '0812-3456-7890',
-      planId: 2,
-      status: 'active', // active, trial, suspended
-      outletsCount: 3,
-      staffCount: 8,
-      registeredAt: '2026-08-10',
-      expiresAt: '2027-08-10',
-      billingCycle: 'yearly'
-    },
-    {
-      id: 102,
-      name: 'Kopi Kenangan Senja',
-      slug: 'kopisenja',
-      subdomain: 'kopisenja.abdipos.com',
-      customDomain: 'kopikenangansenja.com',
-      ownerName: 'Fathur Rahman',
-      ownerEmail: 'fathur@kopisenja.com',
-      phone: '0813-9876-1122',
-      planId: 3,
-      status: 'active',
-      outletsCount: 7,
-      staffCount: 24,
-      registeredAt: '2026-07-01',
-      expiresAt: '2027-07-01',
-      billingCycle: 'yearly'
-    },
-    {
-      id: 103,
-      name: 'Ayam Geprek Sambal Korek Juara',
-      slug: 'geprek-juara',
-      subdomain: 'geprekjuara.abdipos.com',
-      customDomain: '',
-      ownerName: 'Bambang Sudirjo',
-      ownerEmail: 'bambang@geprekjuara.id',
-      phone: '0857-1122-3344',
-      planId: 1,
-      status: 'active',
-      outletsCount: 1,
-      staffCount: 2,
-      registeredAt: '2026-09-15',
-      expiresAt: '2026-11-15',
-      billingCycle: 'monthly'
-    },
-    {
-      id: 104,
-      name: 'Bakso Malang Cak Gundul',
-      slug: 'baksocakgundul',
-      subdomain: 'baksocakgundul.abdipos.com',
-      customDomain: '',
-      ownerName: 'Agus Santoso',
-      ownerEmail: 'agus@cakgundul.com',
-      phone: '0812-5566-7788',
-      planId: 1,
-      status: 'trial',
-      outletsCount: 1,
-      staffCount: 2,
-      registeredAt: '2026-10-18',
-      expiresAt: '2026-11-01',
-      billingCycle: 'trial'
-    },
-    {
-      id: 105,
-      name: 'Roti Bakar & Warkop 99',
-      slug: 'warkop99',
-      subdomain: 'warkop99.abdipos.com',
-      customDomain: '',
-      ownerName: 'Hendra Gunawan',
-      ownerEmail: 'hendra99@gmail.com',
-      phone: '0819-2233-4455',
-      planId: 1,
-      status: 'suspended',
-      outletsCount: 1,
-      staffCount: 3,
-      registeredAt: '2026-05-12',
-      expiresAt: '2026-09-12',
-      billingCycle: 'monthly'
-    }
-  ])
+  // 2. Data Tenant (Klien Bisnis yang Terdaftar di SaaS Anda - Sumber Data Riil DB)
+  const tenants = ref([])
 
-  // 3. Domain & Subdomain Tenant
-  const domains = ref([
-    {
-      id: 1,
-      tenantId: 101,
-      tenantName: 'Martabak & Terang Bulan Nusantara',
-      hostname: 'martabaknusantara.id',
-      type: 'custom',
-      sslStatus: 'active',
-      dnsVerified: true,
-      isPrimary: true,
-      createdAt: '2026-08-15'
-    },
-    {
-      id: 2,
-      tenantId: 102,
-      tenantName: 'Kopi Kenangan Senja',
-      hostname: 'kopikenangansenja.com',
-      type: 'custom',
-      sslStatus: 'active',
-      dnsVerified: true,
-      isPrimary: true,
-      createdAt: '2026-07-05'
-    },
-    {
-      id: 3,
-      tenantId: 104,
-      tenantName: 'Bakso Malang Cak Gundul',
-      hostname: 'baksocakgundul.com',
-      type: 'custom',
-      sslStatus: 'pending',
-      dnsVerified: false,
-      isPrimary: false,
-      createdAt: '2026-10-20'
-    }
-  ])
+  // 3. Domain & Subdomain Tenant (Kosongkan sesuai instruksi, belum terintegrasi ke DB)
+  const domains = ref([])
 
-  // 4. Log Audit Aktivitas Superadmin
-  const auditLogs = ref([
-    {
-      id: 1,
-      action: 'TENANT_CREATED',
-      actor: 'Superadmin (Anda)',
-      target: 'Bakso Malang Cak Gundul',
-      description: 'Mendaftarkan tenant baru dalam masa uji coba (Trial 14 hari).',
-      time: '18 Okt 2026, 10:45 WIB',
-      ipAddress: '180.244.12.89'
-    },
-    {
-      id: 2,
-      action: 'PLAN_PRICE_UPDATED',
-      actor: 'Superadmin (Anda)',
-      target: 'Business Pro',
-      description: 'Menyesuaikan fitur paket: penambahan limit produk menjadi 2.000 item.',
-      time: '12 Okt 2026, 14:20 WIB',
-      ipAddress: '180.244.12.89'
-    },
-    {
-      id: 3,
-      action: 'TENANT_SUSPENDED',
-      actor: 'Superadmin (Anda)',
-      target: 'Roti Bakar & Warkop 99',
-      description: 'Akun dibekukan karena tagihan langganan telah jatuh tempo melewati 30 hari.',
-      time: '01 Okt 2026, 09:00 WIB',
-      ipAddress: '180.244.12.89'
-    }
-  ])
+  // 4. Log Audit Aktivitas Superadmin (Kosongkan sesuai instruksi, belum terintegrasi ke DB)
+  const auditLogs = ref([])
 
   // Computed Metrics
   const totalTenants = computed(() => tenants.value.length)
@@ -327,11 +179,17 @@ export const usePlatformStore = defineStore('platform', () => {
   }
 
   // Action: Ubah Status Tenant (Aktifkan / Bekukan / Suspend)
-  const updateTenantStatus = (tenantId, newStatus, reason = '') => {
+  const updateTenantStatus = async (tenantId, newStatus, reason = '') => {
     const tenant = tenants.value.find(t => t.id === tenantId)
     if (tenant) {
       const oldStatus = tenant.status
       tenant.status = newStatus
+
+      try {
+        await subscriptionService.updateTenant(tenantId, { status: newStatus })
+      } catch (e) {
+        console.warn('Backend updateTenant offline, status updated locally.')
+      }
 
       auditLogs.value.unshift({
         id: Date.now(),
@@ -371,11 +229,30 @@ export const usePlatformStore = defineStore('platform', () => {
   }
 
   // Action: Tambah Paket Baru
-  const createPlan = (planData) => {
+  const createPlan = async (planData) => {
+    let created = null
+    try {
+      const res = await subscriptionService.createPlan({
+        name: planData.name,
+        code: planData.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+        price: Number(planData.priceMonthly) || 0,
+        billing_cycle: 'monthly',
+        is_popular: Boolean(planData.isPopular),
+        limits: {
+          outlet: Number(planData.maxOutlets) || 1,
+          user: Number(planData.maxStaff) || 2,
+          product: Number(planData.maxProducts) || 20
+        }
+      })
+      if (res?.data) created = res.data
+    } catch (e) {
+      console.warn('Backend createPlan offline, created locally.')
+    }
+
     const newId = plans.value.length ? Math.max(...plans.value.map(p => p.id)) + 1 : 1
     const newPlan = {
-      id: newId,
-      code: planData.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+      id: created?.id || newId,
+      code: created?.code || planData.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
       name: planData.name,
       badge: planData.badge || 'Paket Baru',
       priceMonthly: Number(planData.priceMonthly) || 0,
@@ -404,7 +281,22 @@ export const usePlatformStore = defineStore('platform', () => {
   }
 
   // Action: Edit Paket
-  const updatePlan = (planId, planData) => {
+  const updatePlan = async (planId, planData) => {
+    try {
+      await subscriptionService.updatePlan(planId, {
+        name: planData.name,
+        price: Number(planData.priceMonthly) || 0,
+        is_popular: Boolean(planData.isPopular),
+        limits: {
+          outlet: Number(planData.maxOutlets) || 1,
+          user: Number(planData.maxStaff) || 2,
+          product: Number(planData.maxProducts) || 20
+        }
+      })
+    } catch (e) {
+      console.warn('Backend updatePlan offline, updated locally.')
+    }
+
     const plan = plans.value.find(p => p.id === planId)
     if (plan) {
       plan.name = planData.name || plan.name
@@ -437,7 +329,7 @@ export const usePlatformStore = defineStore('platform', () => {
   }
 
   // Action: Hapus Paket
-  const deletePlan = (planId) => {
+  const deletePlan = async (planId) => {
     const plan = plans.value.find(p => p.id === planId)
     if (!plan) return false
 
@@ -446,6 +338,12 @@ export const usePlatformStore = defineStore('platform', () => {
     if (activeSubscribers.length > 0) {
       toast.error(`Tidak dapat menghapus paket "${plan.name}" karena sedang digunakan oleh ${activeSubscribers.length} tenant!`, 'Hapus Ditolak')
       return false
+    }
+
+    try {
+      await subscriptionService.deletePlan(planId)
+    } catch (e) {
+      console.warn('Backend deletePlan offline, deleted locally.')
     }
 
     const index = plans.value.findIndex(p => p.id === planId)
@@ -559,6 +457,34 @@ export const usePlatformStore = defineStore('platform', () => {
     return plans.value
   }
 
+  const fetchTenants = async () => {
+    try {
+      const res = await subscriptionService.getTenants()
+      if (res?.data && Array.isArray(res.data)) {
+        tenants.value = res.data.map(t => ({
+          id: t.id,
+          name: t.name,
+          slug: t.slug,
+          subdomain: t.subdomain || `${t.slug}.abdipos.com`,
+          customDomain: t.custom_domain || '',
+          ownerName: t.owner_name || 'Pemilik',
+          ownerEmail: t.owner_email || '-',
+          phone: t.phone || '-',
+          planId: t.plan_id || 2,
+          status: t.status || 'active',
+          outletsCount: t.outlets_count || 1,
+          staffCount: t.users_count || 1,
+          registeredAt: t.created_at || '2026-08-10',
+          expiresAt: t.expires_at || '2027-08-10',
+          billingCycle: 'yearly'
+        }))
+      }
+    } catch (e) {
+      console.warn('Backend fetchTenants offline, using local tenants list.')
+    }
+    return tenants.value
+  }
+
   const getPlanById = (id) => {
     return plans.value.find(p => p.id === id) || { name: 'Unknown Plan', priceMonthly: 0 }
   }
@@ -582,6 +508,7 @@ export const usePlatformStore = defineStore('platform', () => {
     updatePlan,
     deletePlan,
     fetchPlatformPlans,
+    fetchTenants,
     verifyDomain,
     updateSuperadminProfile,
     updateSuperadminPassword,

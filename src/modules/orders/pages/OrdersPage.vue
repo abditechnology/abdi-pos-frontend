@@ -338,7 +338,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
@@ -351,6 +351,10 @@ import { useToast } from '@/shared/composables/useToast'
 
 const toast = useToast()
 const orderStore = useOrderStore()
+
+onMounted(async () => {
+  await orderStore.fetchOrders()
+})
 
 const activeTab = ref('kanban')
 
@@ -370,8 +374,8 @@ function formatRp(val) {
   }).format(val)
 }
 
-function advanceOrder(orderId, nextStatus) {
-  orderStore.updateOrderStatus(orderId, nextStatus)
+async function advanceOrder(orderId, nextStatus) {
+  await orderStore.updateOrderStatus(orderId, nextStatus)
   const statusMsg =
     nextStatus === 'COOKING'
       ? 'Pesanan dikirim ke dapur untuk dimasak'

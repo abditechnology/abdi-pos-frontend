@@ -153,7 +153,7 @@ watch(
   { immediate: true }
 )
 
-function handleSubmit() {
+async function handleSubmit() {
   if (!form.name.trim() || !form.email.trim()) {
     toast.error('Nama dan email staf wajib diisi!')
     return
@@ -172,10 +172,10 @@ function handleSubmit() {
     }
 
     if (isEdit.value) {
-      staffStore.updateStaff(props.staff.id, payload)
+      await staffStore.updateStaff(props.staff.id, payload)
       toast.success('Data staf berhasil diperbarui!')
     } else {
-      staffStore.addStaff(payload)
+      await staffStore.addStaff(payload)
       toast.success(`Akun staf untuk "${payload.name}" berhasil dibuat!`)
     }
 

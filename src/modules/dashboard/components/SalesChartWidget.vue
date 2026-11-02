@@ -125,6 +125,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
+import { useTransactionStore } from '../../transactions/stores/transactionStore'
+
+const transactionStore = useTransactionStore()
 
 const activePeriod = ref('today')
 const hoveredIndex = ref(null)
@@ -135,42 +138,53 @@ const periods = [
   { key: 'month', label: 'Bulan Ini' }
 ]
 
-// Mock trend dataset per period
-const dataByPeriod = {
-  today: [
-    { label: '08:00', amount: 450000, trx: 8 },
-    { label: '10:00', amount: 1250000, trx: 19 },
-    { label: '12:00', amount: 2800000, trx: 35 },
-    { label: '14:00', amount: 1950000, trx: 24 },
-    { label: '16:00', amount: 3100000, trx: 41 },
-    { label: '18:00', amount: 4650000, trx: 58 },
-    { label: '20:00', amount: 5400000, trx: 64 },
-    { label: '22:00', amount: 2100000, trx: 22 }
-  ],
-  week: [
-    { label: 'Sen', amount: 12400000, trx: 145 },
-    { label: 'Sel', amount: 14800000, trx: 168 },
-    { label: 'Rab', amount: 13900000, trx: 152 },
-    { label: 'Kam', amount: 16200000, trx: 180 },
-    { label: 'Jum', amount: 21500000, trx: 240 },
-    { label: 'Sab', amount: 28400000, trx: 310 },
-    { label: 'Min', amount: 26800000, trx: 295 }
-  ],
-  month: [
-    { label: 'Mgg 1', amount: 98000000, trx: 1120 },
-    { label: 'Mgg 2', amount: 114000000, trx: 1280 },
-    { label: 'Mgg 3', amount: 128000000, trx: 1420 },
-    { label: 'Mgg 4', amount: 142000000, trx: 1590 }
-  ]
-}
-
 const chartPoints = computed(() => {
-  return dataByPeriod[activePeriod.value] || []
+  const txList = (transactionStore.transactions || []).filter(t => t.status === 'PAID')
+
+  if (activePeriod.value === 'today') {
+    const hours = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']
+    return hours.map(h => {
+      const hNum = parseInt(h.split(':')[0], 10)
+      const matching = txList.filter(t => {
+        if (!t.date) return false
+        const tHour = new Date(t.date).getHours()
+        return tHour >= hNum && tHour < hNum + 2
+      })
+      const amount = matching.reduce((sum, t) => sum + (t.total || 0), 0)
+      return { label: h, amount, trx: matching.length }
+    })
+  } else if (activePeriod.value === 'week') {
+    const days = [
+      { label: 'Sen', dayIdx: 1 },
+      { label: 'Sel', dayIdx: 2 },
+      { label: 'Rab', dayIdx: 3 },
+      { label: 'Kam', dayIdx: 4 },
+      { label: 'Jum', dayIdx: 5 },
+      { label: 'Sab', dayIdx: 6 },
+      { label: 'Min', dayIdx: 0 }
+    ]
+    return days.map(d => {
+      const matching = txList.filter(t => {
+        if (!t.date) return false
+        return new Date(t.date).getDay() === d.dayIdx
+      })
+      const amount = matching.reduce((sum, t) => sum + (t.total || 0), 0)
+      return { label: d.label, amount, trx: matching.length }
+    })
+  } else {
+    const weeks = ['Mgg 1', 'Mgg 2', 'Mgg 3', 'Mgg 4']
+    return weeks.map(w => ({
+      label: w,
+      amount: 0,
+      trx: 0
+    }))
+  }
 })
 
 const maxAmount = computed(() => {
   const amounts = chartPoints.value.map(p => p.amount)
-  return Math.max(...amounts, 1)
+  const max = Math.max(...amounts, 0)
+  return max > 0 ? max : 1
 })
 
 const currentTotalRevenue = computed(() => {
@@ -188,12 +202,13 @@ const getBarX = (idx) => {
 }
 
 const getBarHeight = (amount) => {
+  if (!amount || amount === 0) return 4
   const ratio = amount / maxAmount.value
   return Math.max(ratio * 150, 10)
 }
 
 const formatNumber = (num) => {
-  return new Intl.NumberFormat('id-ID').format(num)
+  return new Intl.NumberFormat('id-ID').format(num || 0)
 }
 </script>
 

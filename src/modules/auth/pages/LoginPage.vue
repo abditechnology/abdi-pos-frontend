@@ -232,19 +232,23 @@ const handleLogin = async () => {
   if (Object.keys(errors.value).length > 0) return
 
   isLoading.value = true
-  setTimeout(async () => {
-    isLoading.value = false
-    await authStore.login(form.value.email, form.value.password, form.value.remember)
+  try {
+    const loggedUser = await authStore.login(form.value.email, form.value.password, form.value.remember)
 
     // Redirect based on role
-    if (selectedRoleCode.value === 'superadmin') {
+    if (loggedUser?.roleCode === 'superadmin') {
       router.push('/platform/dashboard')
-    } else if (selectedRoleCode.value === 'cashier') {
+    } else if (loggedUser?.roleCode === 'cashier') {
       router.push('/pos')
     } else {
       router.push('/app/dashboard')
     }
-  }, 600)
+  } catch (err) {
+    errors.value.email = err.message || 'Login gagal, periksa email dan kata sandi.'
+    toast.error(err.message || 'Login gagal, periksa email dan kata sandi.', 'Gagal Masuk')
+  } finally {
+    isLoading.value = false
+  }
 }
 
 const handleForgotPassword = () => {

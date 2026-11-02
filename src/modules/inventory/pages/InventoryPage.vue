@@ -216,7 +216,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useInventoryStore } from '../stores/inventoryStore'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
@@ -227,6 +227,10 @@ import StockOpnameModal from '../components/StockOpnameModal.vue'
 import MaterialModal from '../components/MaterialModal.vue'
 
 const inventoryStore = useInventoryStore()
+
+onMounted(async () => {
+  await inventoryStore.fetchStock()
+})
 
 const searchQuery = ref('')
 const selectedCategory = ref('all')

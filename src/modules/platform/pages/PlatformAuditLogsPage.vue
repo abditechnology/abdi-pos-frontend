@@ -20,7 +20,13 @@
 
     <!-- Logs Container -->
     <div class="logs-card base-card card-bordered">
-      <div class="logs-timeline">
+      <div v-if="platformStore.auditLogs.length === 0" class="empty-state py-16 text-center">
+        <AppIcon name="clock" :size="36" class="text-slate-300 mx-auto mb-2" />
+        <p class="font-medium text-slate-600">Belum ada riwayat aktivitas audit</p>
+        <p class="text-xs text-slate-400 mt-1">Seluruh mutasi data penting, perubahan paket, dan aksi superadmin akan dicatat otomatis di sini.</p>
+      </div>
+
+      <div v-else class="logs-timeline">
         <div
           v-for="log in platformStore.auditLogs"
           :key="log.id"

@@ -31,6 +31,13 @@
           </tr>
         </thead>
         <tbody>
+          <tr v-if="transactions.length === 0">
+            <td colspan="6" class="text-center py-10">
+              <AppIcon name="receipt" :size="32" class="text-slate-300 mx-auto mb-2" />
+              <p class="text-sm font-medium text-slate-600">Belum ada transaksi hari ini</p>
+              <p class="text-xs text-slate-400 mt-1">Struk penjualan kasir POS yang berhasil akan tampil otomatis di sini.</p>
+            </td>
+          </tr>
           <tr
             v-for="trx in transactions"
             :key="trx.id"
@@ -88,82 +95,36 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed } from 'vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
 import BaseBadge from '../../../shared/components/ui/BaseBadge.vue'
 import MoneyDisplay from '../../../shared/components/ui/MoneyDisplay.vue'
+import { useTransactionStore } from '../../transactions/stores/transactionStore'
 
-const transactions = ref([
-  {
-    id: 1,
-    invoiceNumber: '#TRX-20261024-0089',
-    time: '18:42 WIB',
-    outletName: 'Outlet Pusat',
-    itemsCount: 3,
-    cashierName: 'Ahmad Najib',
-    customerName: 'Budi Santoso (Member)',
-    paymentMethod: 'QRIS',
-    totalAmount: 115000,
-    status: 'success',
-    statusLabel: 'Selesai'
-  },
-  {
-    id: 2,
-    invoiceNumber: '#TRX-20261024-0088',
-    time: '18:35 WIB',
-    outletName: 'Outlet Pusat',
-    itemsCount: 2,
-    cashierName: 'Ahmad Najib',
-    customerName: 'Pelanggan Umum',
-    paymentMethod: 'Tunai',
-    totalAmount: 65000,
-    status: 'success',
-    statusLabel: 'Selesai'
-  },
-  {
-    id: 3,
-    invoiceNumber: '#TRX-20261024-0087',
-    time: '18:22 WIB',
-    outletName: 'Outlet Tebet',
-    itemsCount: 4,
-    cashierName: 'Siti Rahma',
-    customerName: 'Dewi Lestari',
-    paymentMethod: 'Debit',
-    totalAmount: 185000,
-    status: 'success',
-    statusLabel: 'Selesai'
-  },
-  {
-    id: 4,
-    invoiceNumber: '#TRX-20261024-0086',
-    time: '18:14 WIB',
-    outletName: 'Outlet Pusat',
-    itemsCount: 1,
-    cashierName: 'Ahmad Najib',
-    customerName: 'Online Grab/Gojek',
-    paymentMethod: 'Transfer',
-    totalAmount: 45000,
-    status: 'pending',
-    statusLabel: 'Menunggu'
-  },
-  {
-    id: 5,
-    invoiceNumber: '#TRX-20261024-0085',
-    time: '17:58 WIB',
-    outletName: 'Outlet Tebet',
-    itemsCount: 2,
-    cashierName: 'Siti Rahma',
-    customerName: 'Rian Pratama',
-    paymentMethod: 'QRIS',
-    totalAmount: 78000,
-    status: 'success',
-    statusLabel: 'Selesai'
-  }
-])
+const transactionStore = useTransactionStore()
+
+const transactions = computed(() => {
+  return (transactionStore.transactions || []).slice(0, 5).map(tx => {
+    return {
+      id: tx.id,
+      invoiceNumber: tx.invoiceNumber,
+      time: tx.date ? tx.date.slice(11, 16) + ' WIB' : 'Hari ini',
+      outletName: tx.outletName || 'Outlet Utama',
+      itemsCount: Array.isArray(tx.items) ? tx.items.reduce((s, it) => s + (it.qty || 1), 0) : 0,
+      cashierName: tx.cashierName || 'Kasir',
+      customerName: tx.customerName || 'Pelanggan Umum',
+      paymentMethod: tx.paymentMethod || 'TUNAI',
+      totalAmount: tx.total || 0,
+      status: tx.status === 'PAID' ? 'success' : tx.status === 'VOID' ? 'danger' : 'pending',
+      statusLabel: tx.status === 'PAID' ? 'Selesai' : tx.status === 'VOID' ? 'Void' : 'Menunggu'
+    }
+  })
+})
 
 const getPaymentIcon = (method) => {
-  if (method === 'QRIS' || method === 'Transfer') return 'sparkles'
-  if (method === 'Debit') return 'credit-card'
+  const m = String(method || '').toUpperCase()
+  if (m === 'QRIS' || m === 'TRANSFER') return 'sparkles'
+  if (m === 'DEBIT' || m === 'CARD') return 'credit-card'
   return 'dollar'
 }
 </script>

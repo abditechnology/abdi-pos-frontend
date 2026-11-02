@@ -146,13 +146,14 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   const adjustStock = async (itemId, actualStock, reason = 'Opname Rutin') => {
     try {
-      await inventoryService.adjustStock({
-        item_id: itemId,
-        actual_stock: Number(actualStock),
-        reason
+      await inventoryService.opnameStock({
+        outlet_id: outletStore.currentOutletId || 1,
+        product_id: Number(itemId),
+        quantity: Number(actualStock),
+        notes: reason
       })
     } catch (e) {
-      console.warn('Backend adjustStock offline, adjusted locally.')
+      console.warn('Backend opnameStock offline, adjusted locally:', e.message)
     }
 
     const item = rawMaterials.value.find(m => m.id === itemId)

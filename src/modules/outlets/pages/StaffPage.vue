@@ -204,7 +204,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
@@ -212,10 +212,19 @@ import ConfirmModal from '@/shared/components/ui/ConfirmModal.vue'
 import AppIcon from '@/shared/components/icons/AppIcon.vue'
 import StaffModal from '../components/StaffModal.vue'
 import { useStaffStore } from '../stores/staffStore'
+import { useOutletStore } from '@/shared/stores/outletStore'
 import { useToast } from '@/shared/composables/useToast'
 
 const toast = useToast()
 const staffStore = useStaffStore()
+const outletStore = useOutletStore()
+
+onMounted(async () => {
+  await Promise.all([
+    staffStore.fetchStaff(),
+    outletStore.fetchOutlets()
+  ])
+})
 
 const searchQuery = ref('')
 const selectedRole = ref('ALL')
@@ -258,16 +267,17 @@ function confirmDelete(s) {
   showDeleteConfirm.value = true
 }
 
-function executeDelete() {
+async function executeDelete() {
   if (staffToDelete.value) {
-    staffStore.deleteStaff(staffToDelete.value.id)
+    await staffStore.deleteStaff(staffToDelete.value.id)
     toast.success(`Akun staf ${staffToDelete.value.name} telah dihapus.`)
     showDeleteConfirm.value = false
   }
 }
 
-function handleStaffSaved() {
+async function handleStaffSaved() {
   selectedStaff.value = null
+  await staffStore.fetchStaff()
 }
 </script>
 

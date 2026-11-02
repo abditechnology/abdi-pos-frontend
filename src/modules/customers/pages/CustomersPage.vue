@@ -94,7 +94,7 @@
             <tr>
               <th>Pelanggan</th>
               <th>Kontak</th>
-              <th class="text-center">Tier</th>
+              <!-- <th class="text-center">Tier</th> -->
               <th class="text-right">Poin</th>
               <th class="text-right">Total Belanja</th>
               <th class="text-center">Kunjungan</th>
@@ -122,6 +122,7 @@
                   </div>
                   <div>
                     <span class="font-bold text-slate-800 block">{{ c.name }}</span>
+                    <br>
                     <span class="text-xs font-mono text-blue-600">Ref: {{ c.referralCode }}</span>
                   </div>
                 </div>
@@ -132,14 +133,14 @@
                   <span class="text-slate-400">{{ c.email || '-' }}</span>
                 </div>
               </td>
-              <td class="text-center">
+              <!-- <td class="text-center">
                 <span
                   class="tier-badge"
                   :class="`tier-${c.tier.toLowerCase()}`"
                 >
                   {{ c.tier }}
                 </span>
-              </td>
+              </td> -->
               <td class="text-right font-mono font-bold text-amber-600">
                 {{ c.points }} pts
               </td>
@@ -233,7 +234,7 @@ const filteredCustomers = computed(() => {
     return matchesSearch && matchesTier
   })
 })
-
+console.log(customers.value)
 const totalMemberSpent = computed(() => {
   return customers.value.reduce((sum, c) => sum + c.totalSpent, 0)
 })

@@ -234,99 +234,164 @@
     <div v-if="activeTab === 'security'" class="tab-pane space-y-6">
       <!-- 2FA & Password Status Card -->
       <BaseCard>
-        <div class="pane-header mb-4">
-          <h3 class="pane-title">Keamanan Autentikasi Root</h3>
-          <p class="pane-subtitle">Proteksi lapis ganda untuk mencegah akses yang tidak sah ke konsol manajemen SaaS.</p>
+        <div class="pane-header mb-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <AppIcon name="shield" :size="18" />
+            </div>
+            <div>
+              <h3 class="pane-title">Keamanan Autentikasi Root</h3>
+              <p class="pane-subtitle">Proteksi lapis ganda untuk mencegah akses yang tidak sah ke konsol manajemen SaaS.</p>
+            </div>
+          </div>
         </div>
 
         <div class="space-y-4 divide-y divide-slate-100">
           <!-- 2FA Toggle -->
-          <div class="flex items-center justify-between pt-2">
-            <div>
-              <h4 class="text-sm font-bold text-slate-800">Autentikasi Dua Faktor (2FA)</h4>
-              <p class="text-xs text-slate-500">Wajibkan kode OTP dari Google Authenticator saat login Superadmin.</p>
+          <div class="setting-item-row pt-2">
+            <div class="setting-item-leading">
+              <div class="setting-icon-box bg-indigo-50 text-indigo-600">
+                <AppIcon name="shield" :size="20" />
+              </div>
+              <div class="setting-item-text">
+                <div class="flex items-center gap-2">
+                  <h4 class="setting-item-title">Autentikasi Dua Faktor (2FA)</h4>
+                  <BaseBadge :variant="platformStore.superadmin.twoFactorEnabled ? 'success' : 'neutral'" size="sm">
+                    {{ platformStore.superadmin.twoFactorEnabled ? '2FA Aktif' : 'Nonaktif' }}
+                  </BaseBadge>
+                </div>
+                <p class="setting-item-desc">Wajibkan kode OTP dari Google Authenticator atau Microsoft Authenticator saat login Superadmin.</p>
+              </div>
             </div>
-            <label class="switch-toggle">
-              <input
-                type="checkbox"
-                v-model="platformStore.superadmin.twoFactorEnabled"
-                @change="handle2faToggle"
-              />
-              <span class="slider round"></span>
-            </label>
+            <div class="setting-item-action">
+              <label class="modern-switch">
+                <input
+                  type="checkbox"
+                  v-model="platformStore.superadmin.twoFactorEnabled"
+                  @change="handle2faToggle"
+                />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
           </div>
 
           <!-- Password change quick button -->
-          <div class="flex items-center justify-between pt-4">
-            <div>
-              <h4 class="text-sm font-bold text-slate-800">Kata Sandi Akun Superadmin</h4>
-              <p class="text-xs text-slate-500">Terakhir diperbarui: 11 Oktober 2026 (Disarankan ganti berkala setiap 90 hari).</p>
+          <div class="setting-item-row pt-4">
+            <div class="setting-item-leading">
+              <div class="setting-icon-box bg-emerald-50 text-emerald-600">
+                <AppIcon name="lock" :size="20" />
+              </div>
+              <div class="setting-item-text">
+                <div class="flex items-center gap-2">
+                  <h4 class="setting-item-title">Kata Sandi Akun Superadmin</h4>
+                  <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Kuat & Terlindungi</span>
+                </div>
+                <p class="setting-item-desc">Terakhir diperbarui: 11 Oktober 2026 (Disarankan ganti berkala setiap 90 hari).</p>
+              </div>
             </div>
-            <BaseButton variant="outline" size="sm" @click="openPasswordModal">
-              Ganti Kata Sandi
-            </BaseButton>
+            <div class="setting-item-action">
+              <BaseButton variant="outline" size="sm" @click="openPasswordModal">
+                <template #icon><AppIcon name="lock" :size="14" /></template>
+                Ganti Kata Sandi
+              </BaseButton>
+            </div>
           </div>
 
-          <!-- Session Timeout -->
-          <div class="flex items-center justify-between pt-4">
-            <div>
-              <h4 class="text-sm font-bold text-slate-800">Batas Waktu Sesi Login (Session Timeout)</h4>
-              <p class="text-xs text-slate-500">Sesi akan otomatis berakhir jika tidak ada aktivitas dalam rentang waktu ini.</p>
+          <!-- Session Timeout (Custom Styled Select) -->
+          <div class="setting-item-row pt-4">
+            <div class="setting-item-leading">
+              <div class="setting-icon-box bg-blue-50 text-blue-600">
+                <AppIcon name="clock" :size="20" />
+              </div>
+              <div class="setting-item-text">
+                <h4 class="setting-item-title">Batas Waktu Sesi Login (Session Timeout)</h4>
+                <p class="setting-item-desc">Sesi browser root akan otomatis logout secara aman jika tidak ada interaksi dalam rentang waktu ini.</p>
+              </div>
             </div>
-            <select
-              v-model="platformStore.superadmin.sessionTimeout"
-              class="form-select text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300"
-              @change="handleTimeoutChange"
-            >
-              <option value="8 Jam">8 Jam Operasional</option>
-              <option value="24 Jam">24 Jam (Rekomendasi)</option>
-              <option value="7 Hari">7 Hari</option>
-              <option value="30 Hari">30 Hari</option>
-            </select>
+            <div class="setting-item-action">
+              <div class="select-field-box">
+                <AppIcon name="clock" :size="14" class="select-lead-icon" />
+                <select
+                  v-model="platformStore.superadmin.sessionTimeout"
+                  class="custom-modern-select"
+                  @change="handleTimeoutChange"
+                >
+                  <option value="8 Jam">8 Jam (Shift Harian)</option>
+                  <option value="24 Jam">24 Jam (Rekomendasi)</option>
+                  <option value="7 Hari">7 Hari (Maksimal)</option>
+                  <option value="30 Hari">30 Hari (Long-lived)</option>
+                </select>
+                <AppIcon name="chevron-down" :size="14" class="select-trail-icon" />
+              </div>
+            </div>
           </div>
         </div>
       </BaseCard>
 
       <!-- Active Sessions List -->
       <BaseCard>
-        <div class="flex justify-between items-center mb-4">
-          <div>
-            <h3 class="pane-title">Sesi Login Aktif Superadmin</h3>
-            <p class="pane-subtitle">Perangkat yang saat ini terautentikasi ke konsol Superadmin SaaS.</p>
+        <div class="pane-header-with-action mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <AppIcon name="shield" :size="18" />
+            </div>
+            <div>
+              <h3 class="pane-title">Sesi Login Aktif Superadmin</h3>
+              <p class="pane-subtitle">Perangkat yang saat ini terautentikasi ke konsol Superadmin SaaS.</p>
+            </div>
           </div>
-          <BaseButton variant="danger" size="sm" @click="revokeOtherSessions">
+          <BaseButton variant="outline" size="sm" class="btn-danger-outline" @click="revokeOtherSessions">
+            <template #icon><AppIcon name="log-out" :size="14" /></template>
             Putuskan Sesi Lain
           </BaseButton>
         </div>
 
-        <div class="space-y-3">
+        <div class="sessions-stack">
           <div
             v-for="session in platformStore.superadmin.activeSessions"
             :key="session.id"
-            class="session-item p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between"
+            :class="['session-card-box', { 'session-card-current': session.current }]"
           >
-            <div class="flex items-center gap-3">
-              <div class="session-icon-box">
-                <AppIcon :name="session.device.includes('iPhone') ? 'phone' : 'shield'" :size="20" class="text-slate-600" />
+            <div class="session-main-wrap">
+              <div :class="['session-device-icon', session.current ? 'icon-current' : 'icon-other']">
+                <AppIcon :name="session.device.includes('iPhone') ? 'phone' : 'shield'" :size="20" />
               </div>
-              <div>
-                <div class="flex items-center gap-2">
-                  <h4 class="text-sm font-bold text-slate-900">{{ session.device }}</h4>
-                  <BaseBadge v-if="session.current" variant="success" size="sm">Device Ini</BaseBadge>
+              <div class="session-info">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="session-device-name">{{ session.device }}</h4>
+                  <BaseBadge v-if="session.current" variant="success" size="sm" :dot="true" :pulse="true">
+                    Device Ini (Aktif Sekarang)
+                  </BaseBadge>
+                  <span v-else class="session-other-badge">Sesi Sekunder</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">
-                  IP: {{ session.ip }} • Lokasi: {{ session.location }} • Status: {{ session.time }}
-                </p>
+                <div class="session-meta-tags">
+                  <span class="meta-tag">
+                    <AppIcon name="globe" :size="12" />
+                    IP: {{ session.ip }}
+                  </span>
+                  <span class="meta-separator">•</span>
+                  <span class="meta-tag">
+                    <AppIcon name="map-pin" :size="12" />
+                    {{ session.location }}
+                  </span>
+                  <span class="meta-separator">•</span>
+                  <span class="meta-tag">
+                    <AppIcon name="clock" :size="12" />
+                    {{ session.time }}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div v-if="!session.current">
+            <div v-if="!session.current" class="session-action-col">
               <button
                 type="button"
-                class="text-xs font-semibold text-rose-600 hover:text-rose-800"
+                class="terminate-session-btn"
+                title="Putuskan sesi perangkat ini"
                 @click="terminateSession(session.id)"
               >
-                Putuskan
+                <AppIcon name="trash" :size="14" />
+                <span>Putuskan</span>
               </button>
             </div>
           </div>
@@ -335,85 +400,162 @@
     </div>
 
     <!-- TAB 3: PREFERENSI PLATFORM SAAS -->
-    <div v-if="activeTab === 'preferences'" class="tab-pane base-card space-y-6">
-      <div class="pane-header">
-        <h3 class="pane-title">Preferensi & Operasional Platform</h3>
-        <p class="pane-subtitle">Konfigurasi global ekosistem SaaS Abdi POS yang berdampak pada seluruh tenant.</p>
-      </div>
-
-      <div class="space-y-4 divide-y divide-slate-100">
-        <!-- Maintenance Mode -->
-        <div class="flex items-center justify-between pt-2">
-          <div>
-            <div class="flex items-center gap-2">
-              <h4 class="text-sm font-bold text-slate-800">Mode Pemeliharaan (Maintenance Mode)</h4>
-              <BaseBadge :variant="platformStore.superadmin.maintenanceMode ? 'danger' : 'neutral'" size="sm">
-                {{ platformStore.superadmin.maintenanceMode ? 'SISTEM DITUTUP' : 'NORMAL' }}
-              </BaseBadge>
+    <div v-if="activeTab === 'preferences'" class="tab-pane space-y-6">
+      <!-- Maintenance Mode Card -->
+      <BaseCard>
+        <div class="pane-header mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <AppIcon name="alert-triangle" :size="18" />
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Jika diaktifkan, seluruh tenant toko akan melihat layar pemeliharaan sementara kecuali akun Superadmin.
-            </p>
+            <div>
+              <h3 class="pane-title">Status Operasional & Pemeliharaan</h3>
+              <p class="pane-subtitle">Kontrol akses global tenant saat pembaruan infrastruktur SaaS berlangsung.</p>
+            </div>
           </div>
-          <label class="switch-toggle">
-            <input
-              type="checkbox"
-              v-model="platformStore.superadmin.maintenanceMode"
-              @change="handleMaintenanceToggle"
-            />
-            <span class="slider round"></span>
-          </label>
         </div>
 
-        <!-- Email Notifications -->
-        <div class="pt-4">
-          <h4 class="text-sm font-bold text-slate-800 mb-2">Notifikasi Email Masuk ke Superadmin</h4>
-          <div class="space-y-2.5">
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+        <div class="setting-item-row border rounded-xl p-4 bg-slate-50/60">
+          <div class="setting-item-leading">
+            <div class="setting-item-text">
+              <div class="flex items-center gap-2 mb-1">
+                <h4 class="setting-item-title">Mode Pemeliharaan (Maintenance Mode)</h4>
+                <BaseBadge :variant="platformStore.superadmin.maintenanceMode ? 'danger' : 'neutral'" size="sm">
+                  {{ platformStore.superadmin.maintenanceMode ? 'SISTEM DITUTUP SEMENTARA' : 'SISTEM NORMAL' }}
+                </BaseBadge>
+              </div>
+              <p class="setting-item-desc">
+                Jika diaktifkan, seluruh tenant toko dan storefront publik akan dialihkan ke layar pemeliharaan sementara. Hanya akun root Superadmin yang dapat mengakses sistem.
+              </p>
+            </div>
+          </div>
+          <div class="setting-item-action">
+            <label class="modern-switch">
+              <input
+                type="checkbox"
+                v-model="platformStore.superadmin.maintenanceMode"
+                @change="handleMaintenanceToggle"
+              />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+      </BaseCard>
+
+      <!-- Email Notifications Card -->
+      <BaseCard>
+        <div class="pane-header mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <AppIcon name="bell" :size="18" />
+            </div>
+            <div>
+              <h3 class="pane-title">Notifikasi Email Masuk ke Superadmin</h3>
+              <p class="pane-subtitle">Konfigurasikan notifikasi email otomatis untuk event bisnis dan peringatan penting sistem.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Notification 1 -->
+          <div class="notification-pref-card">
+            <div class="pref-leading">
+              <div class="pref-icon-box bg-blue-50 text-blue-600">
+                <AppIcon name="store" :size="18" />
+              </div>
+              <div>
+                <h4 class="pref-title">Pendaftaran Tenant Bisnis Baru</h4>
+                <p class="pref-desc">Kirim notifikasi email instan saat ada calon tenant baru mendaftar akun atau memulai masa trial.</p>
+              </div>
+            </div>
+            <label class="modern-switch">
               <input
                 type="checkbox"
                 v-model="platformStore.superadmin.emailNotifications.newTenant"
-                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
-              <span>Kirim email saat ada tenant bisnis baru mendaftar akun SaaS</span>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
+          </div>
 
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <!-- Notification 2 -->
+          <div class="notification-pref-card">
+            <div class="pref-leading">
+              <div class="pref-icon-box bg-emerald-50 text-emerald-600">
+                <AppIcon name="credit-card" :size="18" />
+              </div>
+              <div>
+                <h4 class="pref-title">Pembayaran Paket Langganan Berhasil</h4>
+                <p class="pref-desc">Kirim bukti transaksi dan rekonsiliasi saat tenant membayar tagihan bulanan atau tahunan.</p>
+              </div>
+            </div>
+            <label class="modern-switch">
               <input
                 type="checkbox"
                 v-model="platformStore.superadmin.emailNotifications.subscriptionPaid"
-                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
-              <span>Kirim email saat pembayaran tagihan langganan berhasil diverifikasi</span>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
+          </div>
 
-            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <!-- Notification 3 -->
+          <div class="notification-pref-card">
+            <div class="pref-leading">
+              <div class="pref-icon-box bg-rose-50 text-rose-600">
+                <AppIcon name="alert-triangle" :size="18" />
+              </div>
+              <div>
+                <h4 class="pref-title">Peringatan Kritis Infrastruktur Server</h4>
+                <p class="pref-desc">Kirim alert prioritas tinggi saat utilisasi server tinggi, database lag, atau error fatal terdeteksi.</p>
+              </div>
+            </div>
+            <label class="modern-switch">
               <input
                 type="checkbox"
                 v-model="platformStore.superadmin.emailNotifications.serverAlerts"
-                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
-              <span>Kirim alert instan saat terdeteksi error fatal pada infrastruktur server</span>
+              <span class="switch-track"><span class="switch-thumb"></span></span>
             </label>
           </div>
         </div>
+      </BaseCard>
 
-        <!-- Automated Database Backup -->
-        <div class="flex items-center justify-between pt-4">
-          <div>
-            <h4 class="text-sm font-bold text-slate-800">Cadangan Basis Data Otomatis (Auto-Backup)</h4>
-            <p class="text-xs text-slate-500">Snapshot harian seluruh tenant dienkripsi dan disimpan di Cloud Storage.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-              Setiap 02:00 WIB
-            </span>
-            <BaseButton variant="secondary" size="sm" @click="triggerManualBackup">
-              Backup Sekarang
-            </BaseButton>
+      <!-- Automated Database Backup Card -->
+      <BaseCard>
+        <div class="pane-header mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <AppIcon name="boxes" :size="18" />
+            </div>
+            <div>
+              <h3 class="pane-title">Cadangan Basis Data Otomatis (Auto-Backup)</h3>
+              <p class="pane-subtitle">Snapshot harian seluruh basis data tenant dienkripsi AES-256 dan disimpan aman di Cloud Storage.</p>
+            </div>
           </div>
         </div>
-      </div>
+
+        <div class="backup-action-card">
+          <div class="backup-info">
+            <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+              <span class="backup-schedule-pill">
+                <AppIcon name="clock" :size="12" />
+                Jadwal Otomatis: Setiap 02:00 WIB
+              </span>
+              <span class="backup-status-tag">
+                <AppIcon name="check-circle" :size="12" />
+                Status Snapshot: Siap
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Snapshot terakhir berhasil dibuat secara otomatis pada hari ini pukul 02:00:15 WIB (Ukuran berkas: 14.8 MB terkompresi).
+            </p>
+          </div>
+
+          <BaseButton variant="secondary" size="md" @click="triggerManualBackup">
+            <template #icon><AppIcon name="download" :size="16" /></template>
+            Backup Sekarang
+          </BaseButton>
+        </div>
+      </BaseCard>
     </div>
 
     <!-- MODAL 1: UBAH DATA PROFIL CEPAT -->
@@ -942,5 +1084,362 @@ input:checked + .slider:before {
   align-items: center;
   justify-content: center;
   box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+/* Redesigned Tab 2 & Tab 3 Styles */
+.pane-header-with-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.setting-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.setting-item-leading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-width: 260px;
+}
+
+.setting-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.setting-item-text {
+  flex: 1;
+}
+
+.setting-item-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.setting-item-desc {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.15rem;
+  line-height: 1.4;
+}
+
+.setting-item-action {
+  flex-shrink: 0;
+}
+
+/* Custom Modern Select (Styled select for session timeout) */
+.select-field-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+
+.select-field-box:hover {
+  border-color: #818cf8;
+}
+
+.select-field-box:focus-within {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.select-lead-icon {
+  color: #64748b;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.select-trail-icon {
+  color: #94a3b8;
+  pointer-events: none;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+.custom-modern-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #1e293b;
+  padding: 7px 8px;
+  cursor: pointer;
+  outline: none;
+}
+
+/* Modern Smooth Switch Toggle */
+.modern-switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.modern-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  position: absolute;
+  inset: 0;
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+  transition: all 0.25s ease;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.modern-switch input:checked + .switch-track {
+  background-color: #4338ca;
+}
+
+.modern-switch input:checked + .switch-track .switch-thumb {
+  transform: translateX(22px);
+}
+
+/* Sessions Stack */
+.sessions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.session-card-box {
+  border-radius: var(--radius-lg);
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: all 0.2s ease;
+}
+
+.session-card-box:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.session-card-current {
+  border-color: #818cf8;
+  background: linear-gradient(to right, #f5f3ff, #ffffff);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);
+}
+
+.session-main-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  flex: 1;
+  min-width: 240px;
+}
+
+.session-device-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.session-device-icon.icon-current {
+  background: #ede9fe;
+  color: #4f46e5;
+}
+
+.session-device-icon.icon-other {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.session-device-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.session-other-badge {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+}
+
+.session-meta-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.session-meta-tags .meta-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.session-meta-tags .meta-separator {
+  color: #cbd5e1;
+  font-size: 0.75rem;
+}
+
+.terminate-session-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #e11d48;
+  background: #fff1f2;
+  border: 1px solid #ffe4e6;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.terminate-session-btn:hover {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.btn-danger-outline {
+  border-color: #fca5a5 !important;
+  color: #e11d48 !important;
+}
+
+.btn-danger-outline:hover {
+  background: #fff1f2 !important;
+}
+
+/* Tab 3 Notification Prefs */
+.notification-pref-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: all 0.15s ease;
+}
+
+.notification-pref-card:hover {
+  border-color: #cbd5e1;
+  background: #fafafa;
+}
+
+.pref-leading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+}
+
+.pref-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pref-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pref-desc {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.15rem;
+}
+
+/* Backup Card */
+.backup-action-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid #a7f3d0;
+  background: linear-gradient(to right, #ecfdf5, #ffffff);
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.backup-schedule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  background: #d1fae5;
+  color: #065f46;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.backup-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  background: #ffffff;
+  border: 1px solid #6ee7b7;
+  color: #047857;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 </style>

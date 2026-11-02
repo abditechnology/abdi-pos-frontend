@@ -4,116 +4,7 @@ import { shiftService } from '../../../shared/services/shiftService'
 import { orderService } from '../../../shared/services/orderService'
 
 export const useTransactionStore = defineStore('transaction', () => {
-  const transactions = ref([
-    {
-      id: 'tx-001',
-      invoiceNumber: 'INV-20261025-001',
-      outletId: 'out-01',
-      outletName: 'Abdi Martabak - Grand Galaxy',
-      cashierName: 'Ahmad Faiz',
-      customerName: 'Budi Santoso',
-      customerPhone: '081234567890',
-      date: '2026-10-25 10:15:20',
-      items: [
-        { name: 'Terang Bulan Spesial Coklat Keju', qty: 1, price: 45000, subtotal: 45000 },
-        { name: 'Es Teh Manis Jumbo', qty: 2, price: 6000, subtotal: 12000 }
-      ],
-      subtotal: 57000,
-      tax: 6270,
-      discount: 0,
-      total: 63270,
-      paymentMethod: 'QRIS',
-      status: 'PAID', // 'PAID', 'VOID'
-      notes: 'Meja 04 - Dine In'
-    },
-    {
-      id: 'tx-002',
-      invoiceNumber: 'INV-20261025-002',
-      outletId: 'out-01',
-      outletName: 'Abdi Martabak - Grand Galaxy',
-      cashierName: 'Ahmad Faiz',
-      customerName: 'Siti Rahma',
-      customerPhone: '081987654321',
-      date: '2026-10-25 09:40:12',
-      items: [
-        { name: 'Martabak Telur Spesial Bebek 3 Telur', qty: 1, price: 58000, subtotal: 58000 },
-        { name: 'Mineral Water 600ml', qty: 1, price: 5000, subtotal: 5000 }
-      ],
-      subtotal: 63000,
-      tax: 6930,
-      discount: 5000,
-      total: 64930,
-      paymentMethod: 'TUNAI',
-      amountPaid: 70000,
-      change: 5070,
-      status: 'PAID',
-      notes: 'Take Away'
-    },
-    {
-      id: 'tx-003',
-      invoiceNumber: 'INV-20261025-003',
-      outletId: 'out-02',
-      outletName: 'Abdi Martabak - Summarecon Mall',
-      cashierName: 'Dina Lestari',
-      customerName: 'Hendro Prasetyo',
-      customerPhone: '081399887766',
-      date: '2026-10-25 09:15:00',
-      items: [
-        { name: 'Terang Bulan Red Velvet Cream Cheese', qty: 1, price: 55000, subtotal: 55000 }
-      ],
-      subtotal: 55000,
-      tax: 6050,
-      discount: 0,
-      total: 61050,
-      paymentMethod: 'DEBIT',
-      status: 'PAID',
-      notes: 'Bawa Pulang'
-    },
-    {
-      id: 'tx-004',
-      invoiceNumber: 'INV-20261024-089',
-      outletId: 'out-01',
-      outletName: 'Abdi Martabak - Grand Galaxy',
-      cashierName: 'Ahmad Faiz',
-      customerName: 'Pelanggan Umum',
-      customerPhone: '-',
-      date: '2026-10-24 21:30:10',
-      items: [
-        { name: 'Martabak Daging Sapi Reguler', qty: 1, price: 42000, subtotal: 42000 }
-      ],
-      subtotal: 42000,
-      tax: 4620,
-      discount: 0,
-      total: 46620,
-      paymentMethod: 'TUNAI',
-      amountPaid: 50000,
-      change: 3380,
-      status: 'VOID',
-      voidReason: 'Salah input pesanan pelanggan, diganti invoice baru',
-      voidedBy: 'Ahmad Faiz'
-    },
-    {
-      id: 'tx-005',
-      invoiceNumber: 'INV-20261024-088',
-      outletId: 'out-02',
-      outletName: 'Abdi Martabak - Summarecon Mall',
-      cashierName: 'Dina Lestari',
-      customerName: 'Nadia Putri',
-      customerPhone: '085712344321',
-      date: '2026-10-24 20:45:00',
-      items: [
-        { name: 'Terang Bulan Tipis Kering Coklat', qty: 2, price: 25000, subtotal: 50000 },
-        { name: 'Kopi Susu Gula Aren', qty: 2, price: 18000, subtotal: 36000 }
-      ],
-      subtotal: 86000,
-      tax: 9460,
-      discount: 10000,
-      total: 85460,
-      paymentMethod: 'QRIS',
-      status: 'PAID',
-      notes: 'Voucher PROMO10K'
-    }
-  ])
+  const transactions = ref([])
 
   const shifts = ref([
     {
@@ -198,6 +89,48 @@ export const useTransactionStore = defineStore('transaction', () => {
     return shifts.value
   }
 
+  async function fetchTransactions(params = {}) {
+    try {
+      const res = await orderService.getOrders(params)
+      if (res?.data && Array.isArray(res.data)) {
+        transactions.value = res.data.map(order => {
+          const items = Array.isArray(order.items)
+            ? order.items.map(it => ({
+                name: it.product_name || it.product?.name || `Item #${it.product_id}`,
+                qty: it.quantity,
+                price: it.unit_price,
+                subtotal: it.subtotal
+              }))
+            : []
+          const payment = order.payments?.[0]
+          return {
+            id: order.id,
+            invoiceNumber: order.order_number,
+            outletId: order.outlet_id,
+            outletName: order.outlet?.name || 'Martabak & Terang Bulan Nusantara',
+            cashierName: order.cashier?.name || 'Kasir',
+            customerName: order.customer?.name || 'Pelanggan Umum',
+            customerPhone: order.customer?.phone || '-',
+            date: order.created_at ? String(order.created_at).replace('T', ' ').slice(0, 19) : '',
+            items,
+            subtotal: Number(order.subtotal) || 0,
+            tax: Number(order.tax_amount) || 0,
+            discount: Number(order.discount_amount) || 0,
+            total: Number(order.total_amount) || 0,
+            paymentMethod: payment?.method ? payment.method.toUpperCase() : 'CASH',
+            amountPaid: Number(order.paid_amount) || Number(order.total_amount) || 0,
+            change: Number(order.change_amount) || 0,
+            status: order.status === 'cancelled' || order.status === 'void' ? 'VOID' : 'PAID',
+            notes: order.notes || ''
+          }
+        })
+      }
+    } catch (e) {
+      console.warn('Backend fetchTransactions offline, using local data.')
+    }
+    return transactions.value
+  }
+
   async function fetchCurrentShift(params = {}) {
     try {
       const res = await shiftService.getCurrentShift(params)
@@ -235,23 +168,40 @@ export const useTransactionStore = defineStore('transaction', () => {
   async function addTransaction(txData) {
     let createdOrder = null
     try {
+      const outletId = Number(txData.outletId) || 1
       const res = await orderService.createOrder({
-        outlet_id: txData.outletId,
-        customer_id: txData.customerId || null,
+        outlet_id: outletId,
+        customer_id: txData.customerId ? Number(txData.customerId) : null,
         items: txData.items.map(item => ({
-          product_id: item.productId || item.id,
-          quantity: item.qty,
-          unit_price: item.price,
+          product_id: Number(item.productId || item.id),
+          quantity: Number(item.qty),
+          unit_price: Number(item.price),
         })),
-        payment_method: txData.paymentMethod || 'CASH',
-        paid_amount: txData.amountPaid || txData.total,
-        notes: txData.notes,
+        notes: txData.notes || 'Kasir POS',
       })
       if (res?.data?.id) {
         createdOrder = res.data
+        try {
+          const methodMap = {
+            'TUNAI': 'cash',
+            'CASH': 'cash',
+            'QRIS': 'qris',
+            'DEBIT': 'card',
+            'CARD': 'card',
+            'TRANSFER': 'transfer',
+            'EWALLET': 'ewallet'
+          }
+          const method = methodMap[String(txData.paymentMethod || 'CASH').toUpperCase()] || 'cash'
+          await orderService.addPayment(createdOrder.id, {
+            method: method,
+            amount: Number(txData.amountPaid) || Number(txData.total) || Number(createdOrder.total_amount)
+          })
+        } catch (payErr) {
+          console.warn('Backend addPayment failed:', payErr)
+        }
       }
     } catch (e) {
-      console.warn('Backend createOrder offline, stored locally.')
+      console.warn('Backend createOrder offline, stored locally:', e.message)
     }
 
     const newTx = {
@@ -343,6 +293,7 @@ export const useTransactionStore = defineStore('transaction', () => {
     shifts,
     totalPaidRevenue,
     currentActiveShift,
+    fetchTransactions,
     fetchShifts,
     fetchCurrentShift,
     addTransaction,

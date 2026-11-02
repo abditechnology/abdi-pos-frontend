@@ -155,40 +155,51 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useToast } from '../../../shared/composables/useToast'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
 import MoneyDisplay from '../../../shared/components/ui/MoneyDisplay.vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
+import { useProductStore } from '../../products/stores/productStore'
+import { useTransactionStore } from '../../transactions/stores/transactionStore'
 
 const toast = useToast()
+const productStore = useProductStore()
+const transactionStore = useTransactionStore()
+
+onMounted(async () => {
+  await Promise.all([
+    productStore.fetchCategories(),
+    productStore.fetchProducts()
+  ])
+})
 
 const searchQuery = ref('')
 const selectedCategory = ref('Semua')
 const paymentMethod = ref('QRIS')
 const isProcessingCheckout = ref(false)
 
-const categories = ['Semua', 'Terang Bulan', 'Martabak Telur', 'Martabak Tipker', 'Minuman']
+const categories = computed(() => {
+  return ['Semua', ...productStore.categories.map(c => c.name)]
+})
 
-const catalog = [
-  { id: 1, name: 'Terang Bulan Spesial Coklat Keju', category: 'Terang Bulan', price: 40000 },
-  { id: 2, name: 'Martabak Telur Bebek Double Daging', category: 'Martabak Telur', price: 45000 },
-  { id: 3, name: 'Terang Bulan Red Velvet Cream Cheese', category: 'Terang Bulan', price: 50000 },
-  { id: 4, name: 'Martabak Tipis Kering (Tipker) Coklat', category: 'Martabak Tipker', price: 25000 },
-  { id: 5, name: 'Terang Bulan Klasik Kacang Coklat', category: 'Terang Bulan', price: 35000 },
-  { id: 6, name: 'Martabak Telur Ayam Spesial', category: 'Martabak Telur', price: 38000 },
-  { id: 7, name: 'Es Teh Manis Jumbo Nusantara', category: 'Minuman', price: 6000 },
-  { id: 8, name: 'Es Jeruk Murni Peras Segar', category: 'Minuman', price: 10000 }
-]
+const catalog = computed(() => {
+  return productStore.products.map(p => {
+    const cat = productStore.categories.find(c => c.id === p.categoryId)
+    return {
+      id: p.id,
+      name: p.name,
+      category: cat ? cat.name : 'Menu',
+      price: Number(p.price) || 0
+    }
+  })
+})
 
-const cart = ref([
-  { id: 1, name: 'Terang Bulan Spesial Coklat Keju', price: 40000, qty: 1 },
-  { id: 7, name: 'Es Teh Manis Jumbo Nusantara', price: 6000, qty: 2 }
-])
+const cart = ref([])
 
 const filteredProducts = computed(() => {
-  return catalog.filter(item => {
+  return catalog.value.filter(item => {
     const matchCat = selectedCategory.value === 'Semua' || item.category === selectedCategory.value
     const matchSearch = !searchQuery.value || item.name.toLowerCase().includes(searchQuery.value.toLowerCase())
     return matchCat && matchSearch
@@ -229,14 +240,36 @@ const decreaseQty = (idx) => {
   }
 }
 
-const processCheckout = () => {
+const processCheckout = async () => {
+  if (cart.value.length === 0) return
   isProcessingCheckout.value = true
-  setTimeout(() => {
-    isProcessingCheckout.value = false
+  try {
     const grand = cartGrandTotal.value
+    const tx = await transactionStore.addTransaction({
+      outletId: 1,
+      items: cart.value.map(item => ({
+        productId: item.id,
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        qty: item.qty,
+        subtotal: item.price * item.qty
+      })),
+      subtotal: cartSubtotal.value,
+      tax: cartTax.value,
+      discount: 0,
+      total: grand,
+      paymentMethod: paymentMethod.value,
+      amountPaid: grand,
+      notes: 'Kasir POS'
+    })
     cart.value = []
-    toast.success(`Pembayaran Rp ${formatNumber(grand)} via ${paymentMethod.value} berhasil diproses. Struk tercetak.`, 'Transaksi Selesai!')
-  }, 1000)
+    toast.success(`Pembayaran Rp ${formatNumber(grand)} via ${paymentMethod.value} berhasil. No. Invoice: ${tx.invoiceNumber}`, 'Transaksi Selesai!')
+  } catch (err) {
+    toast.error('Gagal memproses transaksi kasir.')
+  } finally {
+    isProcessingCheckout.value = false
+  }
 }
 
 const formatNumber = (num) => new Intl.NumberFormat('id-ID').format(num)

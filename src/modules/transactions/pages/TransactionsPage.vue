@@ -112,8 +112,8 @@
             <tr v-if="filteredTransactions.length === 0">
               <td colspan="9" class="empty-state">
                 <AppIcon name="receipt" :size="36" class="text-slate-300 mx-auto mb-2" />
-                <p class="font-medium text-slate-600">Tidak ada transaksi yang cocok.</p>
-                <p class="text-xs text-slate-400">Coba ubah kata kunci pencarian atau filter Anda.</p>
+                <p class="font-medium text-slate-600">{{ searchQuery || selectedStatus !== 'ALL' || selectedMethod !== 'ALL' ? 'Tidak ada transaksi yang cocok.' : 'Belum ada riwayat transaksi.' }}</p>
+                <p class="text-xs text-slate-400">{{ searchQuery || selectedStatus !== 'ALL' || selectedMethod !== 'ALL' ? 'Coba ubah kata kunci pencarian atau filter Anda.' : 'Transaksi dari kasir POS yang berhasil akan otomatis tersimpan dan dapat dicetak struknya di sini.' }}</p>
               </td>
             </tr>
 
@@ -187,7 +187,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import BaseBadge from '@/shared/components/ui/BaseBadge.vue'
@@ -198,6 +198,10 @@ import { useToast } from '@/shared/composables/useToast'
 
 const toast = useToast()
 const transactionStore = useTransactionStore()
+
+onMounted(async () => {
+  await transactionStore.fetchTransactions()
+})
 
 const searchQuery = ref('')
 const selectedStatus = ref('ALL')

@@ -40,28 +40,28 @@
     <section class="stats-grid">
       <StatCard
         title="Total Omset Hari Ini"
-        :value="18420000"
+        :value="todayRevenue"
         :is-currency="true"
-        :trend="14.8"
-        caption="vs kemarin"
+        :trend="0"
+        :caption="todayRevenue > 0 ? 'Hari ini' : 'Belum ada transaksi'"
         icon="dollar"
         theme="blue"
       />
 
       <StatCard
         title="Jumlah Transaksi"
-        :value="142"
-        :trend="8.2"
-        caption="12 transaksi/jam"
+        :value="todayTransactionCount"
+        :trend="0"
+        :caption="todayTransactionCount > 0 ? `${todayTransactionCount} transaksi berhasil` : '0 transaksi hari ini'"
         icon="receipt"
         theme="emerald"
       />
 
       <StatCard
         title="Rata-rata Keranjang"
-        :value="129718"
+        :value="todayAvgBasket"
         :is-currency="true"
-        :trend="5.4"
+        :trend="0"
         caption="Basket Size"
         icon="cart"
         theme="purple"
@@ -69,9 +69,9 @@
 
       <StatCard
         title="Kas Shift Berjalan"
-        :value="4250000"
+        :value="activeShiftCash"
         :is-currency="true"
-        caption="Kasir: Ahmad Najib"
+        :caption="activeShiftCaption"
         icon="clock"
         theme="amber"
       />
@@ -201,10 +201,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useOutletStore } from '../../../shared/stores/outletStore'
+import { useTransactionStore } from '../../transactions/stores/transactionStore'
 import { useToast } from '../../../shared/composables/useToast'
 
 // Supporting UI Components
@@ -225,9 +226,45 @@ import LowStockAlertWidget from '../components/LowStockAlertWidget.vue'
 const router = useRouter()
 const outletStore = useOutletStore()
 const { currentOutlet } = storeToRefs(outletStore)
+const transactionStore = useTransactionStore()
 const toast = useToast()
 
 const isRefreshing = ref(false)
+
+onMounted(async () => {
+  await Promise.allSettled([
+    transactionStore.fetchTransactions(),
+    transactionStore.fetchCurrentShift()
+  ])
+})
+
+const todayRevenue = computed(() => {
+  return (transactionStore.transactions || [])
+    .filter(t => t.status === 'PAID')
+    .reduce((sum, t) => sum + (t.total || 0), 0)
+})
+
+const todayTransactionCount = computed(() => {
+  return (transactionStore.transactions || [])
+    .filter(t => t.status === 'PAID').length
+})
+
+const todayAvgBasket = computed(() => {
+  if (todayTransactionCount.value === 0) return 0
+  return Math.round(todayRevenue.value / todayTransactionCount.value)
+})
+
+const activeShiftCash = computed(() => {
+  const shift = transactionStore.currentActiveShift
+  if (!shift) return 0
+  return shift.expectedCash || shift.startingCash || 0
+})
+
+const activeShiftCaption = computed(() => {
+  const shift = transactionStore.currentActiveShift
+  if (!shift) return 'Shift belum dibuka'
+  return `Kasir: ${shift.cashierName || 'Kasir'}`
+})
 
 // Modals State
 const isAddProductModalOpen = ref(false)
@@ -255,12 +292,17 @@ const currentFormattedDate = computed(() => {
 })
 
 // Refresh handler with animation
-const refreshDashboard = () => {
+const refreshDashboard = async () => {
   isRefreshing.value = true
-  setTimeout(() => {
-    isRefreshing.value = false
+  try {
+    await Promise.allSettled([
+      transactionStore.fetchTransactions(),
+      transactionStore.fetchCurrentShift()
+    ])
     toast.success('Data metrik dashboard berhasil diperbarui!', 'Sinkronisasi Selesai')
-  }, 700)
+  } finally {
+    isRefreshing.value = false
+  }
 }
 
 // Quick action click dispatcher

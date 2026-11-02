@@ -324,6 +324,13 @@
               </tr>
             </thead>
             <tbody>
+              <tr v-if="topProducts.length === 0">
+                <td colspan="7" class="text-center py-10">
+                  <AppIcon name="package" :size="32" class="text-slate-300 mx-auto mb-2" />
+                  <p class="font-medium text-slate-600">Belum ada data penjualan menu pada periode ini.</p>
+                  <p class="text-xs text-slate-400 mt-1">Item terlaris akan otomatis terdata saat kasir mencatat transaksi.</p>
+                </td>
+              </tr>
               <tr v-for="(item, idx) in topProducts" :key="item.name" class="table-row-hover">
                 <td class="text-center col-rank">
                   <span
@@ -364,10 +371,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import BaseCard from '@/shared/components/ui/BaseCard.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import AppIcon from '@/shared/components/icons/AppIcon.vue'
+import { reportService } from '@/shared/services/reportService'
 import { useToast } from '@/shared/composables/useToast'
 
 const toast = useToast()
@@ -383,10 +391,47 @@ const periodPresets = [
 ]
 
 const summaryData = ref({
-  grossSales: 48650000,
-  grossProfit: 27438600,
-  totalDiscounts: 2450000,
-  totalTax: 5351500
+  grossSales: 0,
+  grossProfit: 0,
+  totalDiscounts: 0,
+  totalTax: 0
+})
+
+async function fetchSummary() {
+  try {
+    const res = await reportService.getSummary()
+    if (res?.data) {
+      const d = res.data
+      summaryData.value.grossSales = d.gross_sales || 0
+      summaryData.value.grossProfit = d.gross_profit || 0
+      summaryData.value.totalDiscounts = d.total_discount || 0
+      summaryData.value.totalTax = d.total_tax || 0
+
+      if (d.total_orders === 0) {
+        paymentBreakdown.value.forEach(p => {
+          p.amount = 0
+          p.percentage = 0
+          p.txCount = 0
+        })
+        topProducts.value = []
+        outletContribution.value.forEach(o => {
+          o.ordersCount = 0
+          o.revenue = 0
+          o.avgBasket = 0
+        })
+      }
+    }
+  } catch (e) {
+    console.warn('Backend getSummary offline, using local metrics.')
+  }
+}
+
+onMounted(() => {
+  fetchSummary()
+})
+
+watch(selectedPeriod, () => {
+  fetchSummary()
 })
 
 const paymentBreakdown = ref([
