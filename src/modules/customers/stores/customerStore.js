@@ -3,77 +3,18 @@ import { ref, computed } from 'vue'
 import { customerService } from '../../../shared/services/customerService'
 
 export const useCustomerStore = defineStore('customers', () => {
-  const customers = ref([
-    {
-      id: 'cust-01',
-      name: 'Budi Santoso',
-      phone: '081234567890',
-      email: 'budi.santoso@gmail.com',
-      tier: 'GOLD',
-      points: 450,
-      totalSpent: 1250000,
-      totalVisits: 14,
-      lastVisit: '2026-10-25',
-      referralCode: 'BUDI88',
-      notes: 'Suka martabak manis adonan tebal, minim mentega'
-    },
-    {
-      id: 'cust-02',
-      name: 'Siti Rahma',
-      phone: '081987654321',
-      email: 'siti.rahma@yahoo.com',
-      tier: 'SILVER',
-      points: 210,
-      totalSpent: 580000,
-      totalVisits: 7,
-      lastVisit: '2026-10-25',
-      referralCode: 'SITI99',
-      notes: 'Pelanggan langganan take away sore hari'
-    },
-    {
-      id: 'cust-03',
-      name: 'Hendro Prasetyo',
-      phone: '081399887766',
-      email: 'hendro.p@corp.id',
-      tier: 'PLATINUM',
-      points: 1250,
-      totalSpent: 3450000,
-      totalVisits: 32,
-      lastVisit: '2026-10-24',
-      referralCode: 'HENDROVIP',
-      notes: 'Sering pesan dalam jumlah besar untuk kantor'
-    },
-    {
-      id: 'cust-04',
-      name: 'Nadia Putri',
-      phone: '085712344321',
-      email: 'nadia.putri@gmail.com',
-      tier: 'BRONZE',
-      points: 80,
-      totalSpent: 190000,
-      totalVisits: 3,
-      lastVisit: '2026-10-20',
-      referralCode: 'NADIAP',
-      notes: ''
-    },
-    {
-      id: 'cust-05',
-      name: 'Rian Firmansyah',
-      phone: '082155667788',
-      email: 'rian.firmansyah@gmail.com',
-      tier: 'BRONZE',
-      points: 50,
-      totalSpent: 120000,
-      totalVisits: 2,
-      lastVisit: '2026-10-18',
-      referralCode: 'RIAN01',
-      notes: 'Pelanggan QR meja baru'
-    }
-  ])
+  const customers = ref([])
+
+  function calculateTier(points = 0) {
+    if (points >= 1000) return 'PLATINUM'
+    if (points >= 500) return 'GOLD'
+    if (points >= 200) return 'SILVER'
+    return 'BRONZE'
+  }
 
   // Getters
   const totalPointsCirculating = computed(() => {
-    return customers.value.reduce((sum, c) => sum + c.points, 0)
+    return customers.value.reduce((sum, c) => sum + (c.points || 0), 0)
   })
 
   // Actions
@@ -86,13 +27,15 @@ export const useCustomerStore = defineStore('customers', () => {
           name: c.name,
           phone: c.phone,
           email: c.email,
-          tier: c.tier || 'BRONZE',
+          birth_date: c.birth_date ? String(c.birth_date).slice(0, 10) : '',
+          referred_by_customer_id: c.referred_by_customer_id || null,
+          referred_by_code: c.referred_by_code || '',
+          tier: calculateTier(Number(c.points) || 0),
           points: Number(c.points) || 0,
           totalSpent: Number(c.total_spent) || 0,
           totalVisits: Number(c.total_visits) || 0,
-          lastVisit: c.last_visit || new Date().toISOString().slice(0, 10),
-          referralCode: c.referral_code || '',
-          notes: c.notes || ''
+          lastVisit: c.last_visit || (c.created_at ? String(c.created_at).slice(0, 10) : new Date().toISOString().slice(0, 10)),
+          referralCode: c.referral_code || ''
         }))
       }
     } catch (e) {
@@ -103,13 +46,17 @@ export const useCustomerStore = defineStore('customers', () => {
 
   async function addCustomer(data) {
     let created = null
+    const payload = {
+      name: data.name,
+      phone: data.phone,
+      email: data.email || null,
+      birth_date: data.birth_date || null,
+      referred_by_customer_id: data.referred_by_customer_id ? Number(data.referred_by_customer_id) : null,
+      points: Number(data.points) || 0
+    }
+
     try {
-      const res = await customerService.createCustomer({
-        name: data.name,
-        phone: data.phone,
-        email: data.email,
-        notes: data.notes
-      })
+      const res = await customerService.createCustomer(payload)
       if (res?.data?.id) {
         created = res.data
       }
@@ -119,32 +66,46 @@ export const useCustomerStore = defineStore('customers', () => {
 
     const newCust = {
       id: created?.id || `cust-${Date.now()}`,
-      points: Number(data.points) || 0,
+      name: created?.name || data.name,
+      phone: created?.phone || data.phone,
+      email: created?.email || data.email,
+      birth_date: created?.birth_date ? String(created.birth_date).slice(0, 10) : (data.birth_date || ''),
+      referred_by_customer_id: created?.referred_by_customer_id || data.referred_by_customer_id || null,
+      referred_by_code: created?.referred_by_code || '',
+      points: Number(created?.points ?? data.points) || 0,
       totalSpent: 0,
       totalVisits: 1,
       lastVisit: new Date().toISOString().slice(0, 10),
-      referralCode: (data.name.replace(/\s+/g, '').slice(0, 6) + Math.floor(Math.random() * 90 + 10)).toUpperCase(),
-      ...data
+      referralCode: created?.referral_code || '',
+      tier: calculateTier(Number(created?.points ?? data.points) || 0)
     }
     customers.value.unshift(newCust)
     return newCust
   }
 
   async function updateCustomer(id, data) {
+    const payload = {
+      name: data.name,
+      phone: data.phone,
+      email: data.email || null,
+      birth_date: data.birth_date || null,
+      referred_by_customer_id: data.referred_by_customer_id ? Number(data.referred_by_customer_id) : null,
+      points: Number(data.points) || 0
+    }
+
     try {
-      await customerService.updateCustomer(id, {
-        name: data.name,
-        phone: data.phone,
-        email: data.email,
-        notes: data.notes
-      })
+      await customerService.updateCustomer(id, payload)
     } catch (e) {
       console.warn('Backend updateCustomer offline, updated locally.')
     }
 
     const idx = customers.value.findIndex(c => c.id === id)
     if (idx !== -1) {
-      customers.value[idx] = { ...customers.value[idx], ...data }
+      customers.value[idx] = {
+        ...customers.value[idx],
+        ...data,
+        tier: calculateTier(Number(data.points) || 0)
+      }
       return customers.value[idx]
     }
     return null

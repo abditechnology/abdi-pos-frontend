@@ -18,7 +18,7 @@
     </div>
 
     <!-- Metrics Cards (Cards with Colored Halo Icons) -->
-    <div class="metrics-grid-4">
+    <div class="metrics-grid-3">
       <div class="stat-card">
         <div class="stat-icon-halo halo-blue">
           <AppIcon name="users" :size="24" />
@@ -52,7 +52,7 @@
         </div>
       </div>
 
-      <div class="stat-card">
+      <!-- <div class="stat-card">
         <div class="stat-icon-halo halo-purple">
           <AppIcon name="shield" :size="24" />
         </div>
@@ -61,7 +61,7 @@
           <span class="stat-value">{{ platinumCount }} Member</span>
           <span class="stat-sub">Tingkatan tier tertinggi</span>
         </div>
-      </div>
+      </div> -->
     </div>
 
     <!-- Table Section -->
@@ -77,7 +77,7 @@
           />
         </div>
 
-        <div class="filters-wrap">
+        <!-- <div class="filters-wrap">
           <select v-model="selectedTier" class="filter-select">
             <option value="ALL">Semua Tier</option>
             <option value="PLATINUM">Platinum</option>
@@ -85,7 +85,7 @@
             <option value="SILVER">Silver</option>
             <option value="BRONZE">Bronze</option>
           </select>
-        </div>
+        </div> -->
       </div>
 
       <div class="overflow-x-auto">
@@ -93,8 +93,8 @@
           <thead>
             <tr>
               <th>Pelanggan</th>
+              <th>Kode Referal</th>
               <th>Kontak</th>
-              <!-- <th class="text-center">Tier</th> -->
               <th class="text-right">Poin</th>
               <th class="text-right">Total Belanja</th>
               <th class="text-center">Kunjungan</th>
@@ -122,10 +122,12 @@
                   </div>
                   <div>
                     <span class="font-bold text-slate-800 block">{{ c.name }}</span>
-                    <br>
-                    <span class="text-xs font-mono text-blue-600">Ref: {{ c.referralCode }}</span>
                   </div>
                 </div>
+              </td>
+              <td>
+                <span class="text-xs font-mono font-bold text-blue-600 block">{{ c.referralCode }}</span>
+                <span v-if="c.referred_by_code" class="text-[11px] text-slate-400 block">Diajak: {{ c.referred_by_code }}</span>
               </td>
               <td>
                 <div class="flex flex-col text-xs">

@@ -42,13 +42,12 @@
 
       <div class="grid grid-cols-2 gap-4">
         <div class="form-group">
-          <label class="form-label required">Tier Membership</label>
-          <select v-model="form.tier" class="form-input">
-            <option value="BRONZE">Bronze (Member Dasar)</option>
-            <option value="SILVER">Silver (Diskon 5%)</option>
-            <option value="GOLD">Gold (Diskon 10%)</option>
-            <option value="PLATINUM">Platinum (VIP 15%)</option>
-          </select>
+          <label class="form-label">Tanggal Lahir</label>
+          <input
+            v-model="form.birth_date"
+            type="date"
+            class="form-input"
+          />
         </div>
 
         <div class="form-group">
@@ -58,18 +57,24 @@
             type="number"
             min="0"
             class="form-input"
+            placeholder="0"
           />
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label">Catatan Khusus / Preferensi Menu</label>
-        <textarea
-          v-model="form.notes"
-          rows="2"
-          class="form-textarea"
-          placeholder="Contoh: Tidak suka terlalu manis, alergi kacang, dll"
-        ></textarea>
+        <label class="form-label">Direferensikan Oleh (Referred By Customer)</label>
+        <select v-model="form.referred_by_customer_id" class="form-input">
+          <option :value="null">-- Tanpa Referrer (Tidak Ada) --</option>
+          <option
+            v-for="c in candidateReferrers"
+            :key="c.id"
+            :value="c.id"
+          >
+            {{ c.name }} (ID: {{ c.id }}{{ c.referralCode ? ' • Ref: ' + c.referralCode : '' }})
+          </option>
+        </select>
+        <span class="text-xs text-slate-400">Pilih pelanggan yang mereferensikan/mengajak member ini.</span>
       </div>
 
       <div class="modal-form-actions pt-2">
@@ -110,31 +115,37 @@ const customerStore = useCustomerStore()
 const isSubmitting = ref(false)
 const isEdit = computed(() => !!props.customer)
 
+const candidateReferrers = computed(() => {
+  return (customerStore.customers || []).filter(c => {
+    return !props.customer || c.id !== props.customer.id
+  })
+})
+
 const form = reactive({
   name: '',
   phone: '',
   email: '',
-  tier: 'BRONZE',
+  birth_date: '',
   points: 0,
-  notes: ''
+  referred_by_customer_id: null
 })
 
 // Declare resetForm BEFORE watch
 function resetForm() {
   if (props.customer) {
-    form.name = props.customer.name
-    form.phone = props.customer.phone
+    form.name = props.customer.name || ''
+    form.phone = props.customer.phone || ''
     form.email = props.customer.email || ''
-    form.tier = props.customer.tier || 'BRONZE'
+    form.birth_date = props.customer.birth_date || ''
     form.points = props.customer.points || 0
-    form.notes = props.customer.notes || ''
+    form.referred_by_customer_id = props.customer.referred_by_customer_id || null
   } else {
     form.name = ''
     form.phone = ''
     form.email = ''
-    form.tier = 'BRONZE'
+    form.birth_date = ''
     form.points = 0
-    form.notes = ''
+    form.referred_by_customer_id = null
   }
 }
 
@@ -154,25 +165,20 @@ function handleSubmit() {
 
   isSubmitting.value = true
   try {
+    const payload = {
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim() || null,
+      birth_date: form.birth_date || null,
+      points: Number(form.points) || 0,
+      referred_by_customer_id: form.referred_by_customer_id ? Number(form.referred_by_customer_id) : null
+    }
+
     if (isEdit.value) {
-      customerStore.updateCustomer(props.customer.id, {
-        name: form.name.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        tier: form.tier,
-        points: Number(form.points) || 0,
-        notes: form.notes
-      })
+      customerStore.updateCustomer(props.customer.id, payload)
       toast.success('Data pelanggan berhasil diperbarui!')
     } else {
-      customerStore.addCustomer({
-        name: form.name.trim(),
-        phone: form.phone.trim(),
-        email: form.email.trim(),
-        tier: form.tier,
-        points: Number(form.points) || 0,
-        notes: form.notes
-      })
+      customerStore.addCustomer(payload)
       toast.success('Pelanggan baru berhasil didaftarkan!')
     }
 
