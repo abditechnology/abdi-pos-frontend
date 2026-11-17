@@ -27,7 +27,7 @@
     </header>
 
     <!-- Categories Grid Cards -->
-    <div class="categories-grid">
+    <div v-if="productStore.categories.length > 0" class="categories-grid">
       <div
         v-for="cat in productStore.categories"
         :key="cat.id"
@@ -83,6 +83,21 @@
       </div>
     </div>
 
+    <!-- Empty State -->
+    <div v-else class="empty-state-box base-card card-bordered">
+      <div class="empty-icon-wrap">
+        <AppIcon name="tag" :size="36" />
+      </div>
+      <h3 class="empty-title">Belum Ada Kategori Produk</h3>
+      <p class="empty-desc">
+        Buat kategori untuk mengelompokkan menu agar mempermudah kasir mencari pesanan.
+      </p>
+      <BaseButton variant="primary" size="md" @click="openCreateModal">
+        <template #icon><AppIcon name="plus" :size="16" /></template>
+        Buat Kategori Pertama
+      </BaseButton>
+    </div>
+
     <!-- Category Modal -->
     <CategoryModal
       v-model="isModalOpen"
@@ -125,7 +140,10 @@ const isDeleteModalOpen = ref(false)
 const categoryToDelete = ref(null)
 
 const getProductCount = (catId) => {
-  return productStore.products.filter(p => p.categoryId === catId).length
+  const fromProducts = productStore.products.filter(p => p.categoryId === catId).length
+  if (fromProducts > 0) return fromProducts
+  const cat = productStore.categories.find(c => c.id === catId)
+  return cat?.itemCount || 0
 }
 
 const openCreateModal = () => {
@@ -331,5 +349,43 @@ const confirmDelete = () => {
 
 .view-products-link:hover {
   text-decoration: underline;
+}
+
+.empty-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  text-align: center;
+  gap: 12px;
+  background-color: var(--card-bg);
+  border-radius: var(--radius-xl);
+}
+
+.empty-icon-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background-color: var(--bg-hover);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.empty-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.empty-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  max-width: 420px;
+  margin: 0 0 12px 0;
 }
 </style>

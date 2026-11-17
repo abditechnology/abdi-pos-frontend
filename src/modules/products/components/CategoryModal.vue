@@ -128,7 +128,13 @@ watch(
   (val) => {
     if (val) {
       isEdit.value = true
-      form.value = { ...val }
+      form.value = {
+        id: val.id,
+        name: val.name || '',
+        color: val.color || presetColors[0],
+        icon: val.icon || presetIcons[0],
+        description: val.description || ''
+      }
     } else {
       isEdit.value = false
       resetForm()
@@ -137,23 +143,27 @@ watch(
   { immediate: true }
 )
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
   errors.value = {}
-  if (!form.value.name.trim()) errors.value.name = 'Nama kategori wajib diisi'
-
-  if (Object.keys(errors.value).length > 0) return
+  if (!form.value.name.trim()) {
+    errors.value.name = 'Nama kategori wajib diisi'
+    return
+  }
 
   isSubmitting.value = true
-  setTimeout(() => {
-    isSubmitting.value = false
+  try {
     if (isEdit.value) {
-      productStore.updateCategory(form.value.id, form.value)
+      await productStore.updateCategory(form.value.id, form.value)
     } else {
-      productStore.createCategory(form.value)
+      await productStore.createCategory(form.value)
     }
     emit('update:modelValue', false)
     emit('success')
-  }, 400)
+  } catch (err) {
+    console.error('Submit category error:', err)
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 

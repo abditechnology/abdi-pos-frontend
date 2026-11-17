@@ -7,40 +7,7 @@ export const useProductStore = defineStore('product', () => {
   const toast = useToast()
 
   // 1. Data Kategori Produk
-  const categories = ref([
-    {
-      id: 1,
-      name: 'Terang Bulan Manis',
-      icon: 'sparkles',
-      color: '#f59e0b',
-      description: 'Martabak manis aneka topping klasik dan spesial premium.',
-      itemCount: 4
-    },
-    {
-      id: 2,
-      name: 'Martabak Telur Gurih',
-      icon: 'package',
-      color: '#ef4444',
-      description: 'Martabak telur renyah daging sapi cincang & ayam pedas.',
-      itemCount: 3
-    },
-    {
-      id: 3,
-      name: 'Minuman Segar & Kopi',
-      icon: 'tag',
-      color: '#3b82f6',
-      description: 'Aneka minuman dingin, kopi susu gula aren, dan teh.',
-      itemCount: 4
-    },
-    {
-      id: 4,
-      name: 'Topping Tambahan & Side',
-      icon: 'gift',
-      color: '#10b981',
-      description: 'Ekstra keju mozarella, coklat batangan, dan butter wijsman.',
-      itemCount: 2
-    }
-  ])
+  const categories = ref([])
 
   // 2. Data Master Produk
   const products = ref([
@@ -227,16 +194,16 @@ export const useProductStore = defineStore('product', () => {
   const fetchCategories = async (params = {}) => {
     try {
       const res = await productService.getCategories(params)
-      if (res?.data && Array.isArray(res.data)) {
-        categories.value = res.data.map(c => ({
-          id: c.id,
-          name: c.name,
-          icon: c.icon || 'tag',
-          color: c.color || '#3b82f6',
-          description: c.description || '',
-          itemCount: c.products_count || 0
-        }))
-      }
+      const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : [])
+      categories.value = list.map(c => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        icon: c.icon || 'tag',
+        color: c.color || '#3b82f6',
+        description: c.description || '',
+        itemCount: c.products_count ?? 0
+      }))
     } catch (e) {
       console.warn('Backend fetchCategories offline, using local store data:', e.message)
     }
@@ -352,16 +319,18 @@ export const useProductStore = defineStore('product', () => {
         createdCat = res.data
       }
     } catch (e) {
-      console.warn('Backend createCategory offline, stored locally:', e.message)
+      console.error('Backend createCategory error:', e)
+      toast.error(e.message || 'Gagal menambahkan kategori ke server.', 'Gagal')
+      throw e
     }
 
-    const newId = createdCat?.id || (categories.value.length ? Math.max(...categories.value.map(c => c.id)) + 1 : 1)
     const newCategory = {
-      id: newId,
-      name: catData.name,
-      icon: catData.icon || 'tag',
-      color: catData.color || '#3b82f6',
-      description: catData.description || '',
+      id: createdCat?.id || (categories.value.length ? Math.max(...categories.value.map(c => c.id)) + 1 : 1),
+      name: createdCat?.name || catData.name,
+      slug: createdCat?.slug || '',
+      icon: createdCat?.icon || catData.icon || 'tag',
+      color: createdCat?.color || catData.color || '#3b82f6',
+      description: createdCat?.description !== undefined ? createdCat.description : (catData.description || ''),
       itemCount: 0
     }
     categories.value.push(newCategory)
@@ -370,20 +339,32 @@ export const useProductStore = defineStore('product', () => {
   }
 
   const updateCategory = async (id, catData) => {
+    let updatedCat = null
     try {
-      await productService.updateCategory(id, {
+      const res = await productService.updateCategory(id, {
         name: catData.name,
         icon: catData.icon || 'tag',
         color: catData.color || '#3b82f6',
         description: catData.description || '',
       })
+      if (res?.data?.id) {
+        updatedCat = res.data
+      }
     } catch (e) {
-      console.warn('Backend updateCategory offline, updated locally:', e.message)
+      console.error('Backend updateCategory error:', e)
+      toast.error(e.message || 'Gagal memperbarui kategori di server.', 'Gagal')
+      throw e
     }
 
     const index = categories.value.findIndex(c => c.id === id)
     if (index !== -1) {
-      categories.value[index] = { ...categories.value[index], ...catData }
+      categories.value[index] = {
+        ...categories.value[index],
+        name: updatedCat?.name || catData.name,
+        icon: updatedCat?.icon || catData.icon || 'tag',
+        color: updatedCat?.color || catData.color || '#3b82f6',
+        description: updatedCat?.description !== undefined ? updatedCat.description : (catData.description || ''),
+      }
       toast.success(`Kategori "${categories.value[index].name}" berhasil diperbarui.`, 'Kategori Diperbarui')
       return true
     }
@@ -400,7 +381,9 @@ export const useProductStore = defineStore('product', () => {
     try {
       await productService.deleteCategory(id)
     } catch (e) {
-      console.warn('Backend deleteCategory offline, deleted locally:', e.message)
+      console.error('Backend deleteCategory error:', e)
+      toast.error(e.message || 'Gagal menghapus kategori di server.', 'Gagal')
+      return false
     }
 
     const index = categories.value.findIndex(c => c.id === id)
