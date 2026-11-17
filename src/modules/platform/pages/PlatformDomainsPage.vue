@@ -24,6 +24,7 @@
         <table class="domains-table">
           <thead>
             <tr>
+              <th class="text-center w-12">No.</th>
               <th>Hostname / Domain</th>
               <th>Tenant Pemilik</th>
               <th>Tipe Domain</th>
@@ -35,13 +36,14 @@
           </thead>
           <tbody>
             <tr v-if="platformStore.domains.length === 0">
-              <td colspan="7" class="text-center py-12">
+              <td colspan="8" class="text-center py-12">
                 <AppIcon name="globe" :size="36" class="text-slate-300 mx-auto mb-2" />
                 <p class="font-medium text-slate-600">Belum ada domain atau subdomain terdaftar</p>
                 <p class="text-xs text-slate-400 mt-1">Tenant yang mendaftarkan custom domain atau subdomain SaaS akan muncul di sini.</p>
               </td>
             </tr>
-            <tr v-for="d in platformStore.domains" :key="d.id">
+            <tr v-for="(d, index) in platformStore.domains" :key="d.id">
+              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
               <td>
                 <div class="domain-cell">
                   <a :href="`https://${d.hostname}`" target="_blank" class="domain-name">

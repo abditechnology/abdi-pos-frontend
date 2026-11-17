@@ -100,6 +100,7 @@
         <table class="data-table">
           <thead>
             <tr>
+              <th class="text-center w-12">No.</th>
               <th>Nama Staf</th>
               <th>Kontak</th>
               <th class="text-center">Peran (Role)</th>
@@ -111,17 +112,18 @@
           </thead>
           <tbody>
             <tr v-if="filteredStaff.length === 0">
-              <td colspan="7" class="empty-state">
+              <td colspan="8" class="empty-state">
                 <AppIcon name="users" :size="36" class="text-slate-300 mx-auto mb-2" />
                 <p class="font-medium text-slate-600">Tidak ada staf ditemukan.</p>
               </td>
             </tr>
 
             <tr
-              v-for="s in filteredStaff"
+              v-for="(s, index) in filteredStaff"
               :key="s.id"
               class="hover:bg-slate-50 transition-colors"
             >
+              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
               <td>
                 <div class="flex items-center gap-3">
                   <div class="avatar-circle">

@@ -97,6 +97,7 @@
         <table class="app-table">
           <thead>
             <tr>
+              <th class="text-center w-12">No.</th>
               <th>Foto & Nama Menu</th>
               <th>Kategori</th>
               <th>Harga Jual (Rp)</th>
@@ -108,7 +109,7 @@
           </thead>
           <tbody>
             <tr v-if="filteredProducts.length === 0">
-              <td colspan="7" class="text-center py-10">
+              <td colspan="8" class="text-center py-10">
                 <div class="empty-state">
                   <AppIcon name="package" :size="40" custom-class="text-slate-400" />
                   <p class="mt-2 font-semibold text-slate-700">Tidak ada produk yang sesuai dengan pencarian Anda.</p>
@@ -119,7 +120,8 @@
               </td>
             </tr>
 
-            <tr v-for="p in filteredProducts" :key="p.id">
+            <tr v-for="(p, index) in filteredProducts" :key="p.id">
+              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
               <td>
                 <div class="product-identity">
                   <img :src="p.image" :alt="p.name" class="p-thumb" />

@@ -52,45 +52,70 @@
         </div>
       </div>
 
-      <div class="space-y-4">
-        <div
-          v-for="d in customDomains"
-          :key="d.domain"
-          class="p-4 border rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4"
-          :class="d.status === 'ACTIVE' ? 'bg-slate-50 border-slate-200' : 'bg-amber-50/50 border-amber-200'"
-        >
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-mono font-bold text-base text-slate-900">{{ d.domain }}</span>
-              <BaseBadge :variant="d.status === 'ACTIVE' ? 'success' : 'warning'">
-                {{ d.status === 'ACTIVE' ? 'Terverifikasi & Aktif' : 'Menunggu Propagasi DNS' }}
-              </BaseBadge>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-              Target CNAME: <code class="font-mono text-slate-700 bg-slate-200 px-1 py-0.5 rounded">{{ d.cnameTarget }}</code> • SSL: {{ d.sslStatus }}
-            </p>
-          </div>
+      <div class="overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="text-center w-12">No.</th>
+              <th>Nama Custom Domain</th>
+              <th>Target CNAME</th>
+              <th>Status DNS & SSL</th>
+              <th class="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="customDomains.length === 0">
+              <td colspan="5" class="empty-state">
+                <AppIcon name="globe" :size="36" class="text-slate-300 mx-auto mb-2" />
+                <p class="font-medium text-slate-600">Belum ada custom domain yang terhubung.</p>
+                <p class="text-xs text-slate-400 mt-1">Hubungkan domain toko Anda agar pelanggan dapat mengakses katalog dengan branding Anda.</p>
+              </td>
+            </tr>
 
-          <div class="flex items-center gap-2">
-            <BaseButton
-              v-if="d.status !== 'ACTIVE'"
-              variant="secondary"
-              size="sm"
-              @click="recheckDns(d)"
+            <tr
+              v-for="(d, index) in customDomains"
+              :key="d.domain"
+              class="hover:bg-slate-50 transition-colors"
             >
-              <AppIcon name="refresh" :size="14" />
-              Cek Ulang DNS
-            </BaseButton>
-            <BaseButton
-              variant="danger"
-              size="sm"
-              @click="confirmRemoveDomain(d)"
-            >
-              <AppIcon name="trash" :size="14" />
-              Putuskan
-            </BaseButton>
-          </div>
-        </div>
+              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
+              <td>
+                <span class="font-mono font-bold text-sm text-slate-900 block">{{ d.domain }}</span>
+              </td>
+              <td>
+                <code class="font-mono text-xs text-slate-700 bg-slate-100 px-2 py-0.5 rounded">{{ d.cnameTarget }}</code>
+              </td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <BaseBadge :variant="d.status === 'ACTIVE' ? 'success' : 'warning'">
+                    {{ d.status === 'ACTIVE' ? 'Terverifikasi & Aktif' : 'Menunggu Propagasi DNS' }}
+                  </BaseBadge>
+                  <span class="text-xs text-slate-500">SSL: {{ d.sslStatus }}</span>
+                </div>
+              </td>
+              <td class="text-right">
+                <div class="flex items-center justify-end gap-2">
+                  <BaseButton
+                    v-if="d.status !== 'ACTIVE'"
+                    variant="secondary"
+                    size="sm"
+                    @click="recheckDns(d)"
+                  >
+                    <AppIcon name="refresh" :size="14" />
+                    Cek Ulang DNS
+                  </BaseButton>
+                  <BaseButton
+                    variant="danger"
+                    size="sm"
+                    @click="confirmRemoveDomain(d)"
+                  >
+                    <AppIcon name="trash" :size="14" />
+                    Putuskan
+                  </BaseButton>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </BaseCard>
 
@@ -269,5 +294,35 @@ async function executeRemoveDomain() {
   font-size: 0.875rem;
   color: #64748b;
   margin-top: 0.25rem;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.data-table th {
+  padding: 12px 16px;
+  background-color: var(--slate-50);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-app);
+}
+
+.data-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-app);
+  font-size: 13px;
+  color: var(--text-main);
+  vertical-align: middle;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 16px;
 }
 </style>

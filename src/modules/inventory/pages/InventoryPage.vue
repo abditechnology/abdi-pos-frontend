@@ -91,6 +91,7 @@
         <table class="app-table">
           <thead>
             <tr>
+              <th class="text-center w-12">No.</th>
               <th>Nama Bahan Baku & SKU</th>
               <th>Kategori</th>
               <th>Sisa Stok Fisik</th>
@@ -103,7 +104,7 @@
           </thead>
           <tbody>
             <tr v-if="filteredMaterials.length === 0">
-              <td colspan="8" class="text-center py-10">
+              <td colspan="9" class="text-center py-10">
                 <div class="empty-state">
                   <AppIcon name="boxes" :size="40" custom-class="text-slate-400" />
                   <p class="mt-2 font-semibold text-slate-700">Tidak ada bahan baku yang cocok dengan filter Anda.</p>
@@ -111,7 +112,8 @@
               </td>
             </tr>
 
-            <tr v-for="m in filteredMaterials" :key="m.id">
+            <tr v-for="(m, index) in filteredMaterials" :key="m.id">
+              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
               <td>
                 <div class="material-identity">
                   <strong class="m-name">{{ m.name }}</strong>

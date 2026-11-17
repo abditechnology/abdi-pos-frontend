@@ -92,6 +92,7 @@
         <table class="data-table">
           <thead>
             <tr>
+              <th class="text-center w-12">No.</th>
               <th>Pelanggan</th>
               <th>Kode Referal</th>
               <th>Kontak</th>
@@ -104,17 +105,18 @@
           </thead>
           <tbody>
             <tr v-if="filteredCustomers.length === 0">
-              <td colspan="8" class="empty-state">
+              <td colspan="9" class="empty-state">
                 <AppIcon name="users" :size="36" class="text-slate-300 mx-auto mb-2" />
                 <p class="font-medium text-slate-600">Tidak ada pelanggan ditemukan.</p>
               </td>
             </tr>
 
             <tr
-              v-for="c in filteredCustomers"
+              v-for="(c, index) in filteredCustomers"
               :key="c.id"
               class="hover:bg-slate-50 transition-colors"
             >
+              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
               <td>
                 <div class="flex items-center gap-3">
                   <div class="avatar-circle">

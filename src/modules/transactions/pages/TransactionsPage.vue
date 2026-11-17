@@ -97,6 +97,7 @@
         <table class="data-table">
           <thead>
             <tr>
+              <th class="text-center w-12">No.</th>
               <th>No. Struk</th>
               <th>Waktu Transaksi</th>
               <th>Cabang Outlet</th>
@@ -110,7 +111,7 @@
           </thead>
           <tbody>
             <tr v-if="filteredTransactions.length === 0">
-              <td colspan="9" class="empty-state">
+              <td colspan="10" class="empty-state">
                 <AppIcon name="receipt" :size="36" class="text-slate-300 mx-auto mb-2" />
                 <p class="font-medium text-slate-600">{{ searchQuery || selectedStatus !== 'ALL' || selectedMethod !== 'ALL' ? 'Tidak ada transaksi yang cocok.' : 'Belum ada riwayat transaksi.' }}</p>
                 <p class="text-xs text-slate-400">{{ searchQuery || selectedStatus !== 'ALL' || selectedMethod !== 'ALL' ? 'Coba ubah kata kunci pencarian atau filter Anda.' : 'Transaksi dari kasir POS yang berhasil akan otomatis tersimpan dan dapat dicetak struknya di sini.' }}</p>
@@ -118,10 +119,11 @@
             </tr>
 
             <tr
-              v-for="tx in filteredTransactions"
+              v-for="(tx, index) in filteredTransactions"
               :key="tx.id"
               class="hover:bg-slate-50 transition-colors"
             >
+              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
               <td>
                 <span class="font-mono font-bold text-blue-600">{{ tx.invoiceNumber }}</span>
               </td>
