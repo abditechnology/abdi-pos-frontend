@@ -260,6 +260,7 @@ const currentPageTitle = computed(() => {
   if (route.name === 'categories') return 'Kategori Produk'
   if (route.name === 'inventory') return 'Stok & Inventaris'
   if (route.name === 'transactions') return 'Riwayat Transaksi'
+  if (route.name === 'cashflow') return 'Buku Kas & Arus Kas'
   if (route.name === 'shifts') return 'Shift Kasir'
   if (route.name === 'reports') return 'Laporan Penjualan'
   if (route.name === 'outlets') return 'Kelola Outlet'

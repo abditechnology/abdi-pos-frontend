@@ -1,10 +1,10 @@
 <template>
   <div class="inventory-page animate-fade-in">
-    <!-- Header -->
+    <!-- Compact Header -->
     <header class="page-header">
-      <div>
+      <div class="header-titles">
         <div class="header-badge">
-          <AppIcon name="boxes" :size="16" />
+          <AppIcon name="boxes" :size="14" />
           <span>Gudang & Bahan Baku</span>
         </div>
         <h1 class="page-title">Stok & Inventaris Bahan</h1>
@@ -13,80 +13,83 @@
         </p>
       </div>
 
-      <BaseButton variant="primary" size="lg" @click="openCreateModal">
-        <template #icon><AppIcon name="plus" :size="18" /></template>
-        Tambah Bahan Baru
-      </BaseButton>
+      <div class="header-actions">
+        <BaseButton variant="primary" size="md" @click="openCreateModal">
+          <template #icon><AppIcon name="plus" :size="16" /></template>
+          Tambah Bahan Baru
+        </BaseButton>
+      </div>
     </header>
 
-    <!-- 3 Inventory Metrics (Cards with Colored Halo Icons) -->
-    <div class="metrics-grid-3">
-      <div class="stat-card">
-        <div class="stat-icon-halo halo-blue">
-          <AppIcon name="boxes" :size="24" />
+    <!-- Sleek Compact KPI Bar -->
+    <div class="compact-kpi-bar base-card card-bordered">
+      <div class="kpi-item">
+        <div class="kpi-icon-halo halo-blue">
+          <AppIcon name="boxes" :size="18" />
         </div>
-        <div class="stat-body">
-          <span class="stat-label">Total Jenis Bahan</span>
-          <span class="stat-value">{{ inventoryStore.scopedMaterials.length }} Bahan</span>
-          <span class="stat-sub">Tercatat di cabang aktif</span>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon-halo halo-rose">
-          <AppIcon name="alert-circle" :size="24" />
-        </div>
-        <div class="stat-body">
-          <span class="stat-label">Stok Kritis / Perlu Belanja</span>
-          <span class="stat-value text-rose-600">{{ inventoryStore.lowStockCount }} Bahan</span>
-          <span class="stat-sub">Di bawah batas minimum aman</span>
+        <div class="kpi-info">
+          <span class="kpi-label">Total Jenis Bahan</span>
+          <span class="kpi-value">{{ inventoryStore.scopedMaterials.length }} <small class="kpi-unit">Bahan</small></span>
         </div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-icon-halo halo-emerald">
-          <AppIcon name="dollar" :size="24" />
+      <div class="kpi-divider" />
+
+      <div class="kpi-item">
+        <div class="kpi-icon-halo halo-rose">
+          <AppIcon name="alert-circle" :size="18" />
         </div>
-        <div class="stat-body">
-          <span class="stat-label">Estimasi Nilai Inventaris</span>
-          <span class="stat-value font-mono text-emerald-700">Rp {{ formatNumber(inventoryStore.totalValue) }}</span>
-          <span class="stat-sub">Total nilai aset persediaan</span>
+        <div class="kpi-info">
+          <span class="kpi-label">Stok Kritis / Perlu Belanja</span>
+          <span class="kpi-value text-rose">{{ inventoryStore.lowStockCount }} <small class="kpi-unit">Bahan</small></span>
         </div>
       </div>
-    </div>
 
-    <!-- Filter Bar -->
-    <div class="filter-bar base-card card-bordered">
-      <div class="search-wrap">
-        <BaseInput
-          v-model="searchQuery"
-          placeholder="Cari nama bahan baku atau SKU..."
-          :clearable="true"
-        >
-          <template #prefix><AppIcon name="search" :size="16" /></template>
-        </BaseInput>
-      </div>
+      <div class="kpi-divider" />
 
-      <div class="filter-options">
-        <select v-model="selectedCategory" class="filter-select">
-          <option value="all">Semua Kategori Bahan</option>
-          <option value="Bahan Utama">Bahan Utama</option>
-          <option value="Topping & Lemak">Topping & Lemak</option>
-          <option value="Bahan Penunjang">Bahan Penunjang</option>
-          <option value="Bahan Isian">Bahan Isian</option>
-          <option value="Kemasan & Packaging">Kemasan & Packaging</option>
-        </select>
-
-        <select v-model="selectedStockFilter" class="filter-select">
-          <option value="all">Semua Status Stok</option>
-          <option value="critical">Hanya Stok Menipis / Kritis</option>
-          <option value="safe">Stok Aman</option>
-        </select>
+      <div class="kpi-item">
+        <div class="kpi-icon-halo halo-emerald">
+          <AppIcon name="dollar" :size="18" />
+        </div>
+        <div class="kpi-info">
+          <span class="kpi-label">Estimasi Nilai Inventaris</span>
+          <span class="kpi-value font-mono text-emerald">Rp {{ formatNumber(inventoryStore.totalValue) }}</span>
+        </div>
       </div>
     </div>
 
-    <!-- Inventory Data Table -->
+    <!-- Inventory Data Table Card (Integrated Toolbar & Prominent Table) -->
     <div class="table-card base-card card-bordered">
+      <!-- Table Toolbar Directly Inside Table Card -->
+      <div class="table-toolbar">
+        <div class="search-wrap">
+          <AppIcon name="search" :size="16" class="search-icon" />
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Cari nama bahan baku atau SKU..."
+            class="search-input"
+          />
+        </div>
+
+        <div class="filter-options">
+          <select v-model="selectedCategory" class="filter-select">
+            <option value="all">Semua Kategori Bahan</option>
+            <option value="Bahan Utama">Bahan Utama</option>
+            <option value="Topping & Lemak">Topping & Lemak</option>
+            <option value="Bahan Penunjang">Bahan Penunjang</option>
+            <option value="Bahan Isian">Bahan Isian</option>
+            <option value="Kemasan & Packaging">Kemasan & Packaging</option>
+          </select>
+
+          <select v-model="selectedStockFilter" class="filter-select">
+            <option value="all">Semua Status Stok</option>
+            <option value="critical">Hanya Stok Menipis / Kritis</option>
+            <option value="safe">Stok Aman</option>
+          </select>
+        </div>
+      </div>
+
       <div class="table-responsive">
         <table class="app-table">
           <thead>
@@ -106,7 +109,7 @@
             <tr v-if="filteredMaterials.length === 0">
               <td colspan="9" class="text-center py-10">
                 <div class="empty-state">
-                  <AppIcon name="boxes" :size="40" custom-class="text-slate-400" />
+                  <AppIcon name="boxes" :size="36" custom-class="text-slate-400" />
                   <p class="mt-2 font-semibold text-slate-700">Tidak ada bahan baku yang cocok dengan filter Anda.</p>
                 </div>
               </td>
@@ -221,7 +224,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useInventoryStore } from '../stores/inventoryStore'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
-import BaseInput from '../../../shared/components/ui/BaseInput.vue'
 import BaseBadge from '../../../shared/components/ui/BaseBadge.vue'
 import ConfirmModal from '../../../shared/components/ui/ConfirmModal.vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
@@ -298,7 +300,9 @@ const confirmDelete = () => {
 .inventory-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .page-header {
@@ -309,77 +313,203 @@ const confirmDelete = () => {
   flex-wrap: wrap;
 }
 
+.header-titles {
+  display: flex;
+  flex-direction: column;
+}
+
 .header-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 3px 9px;
   background-color: var(--primary-50);
   color: var(--primary-700);
   border-radius: var(--radius-full);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  width: fit-content;
 }
 
 .page-title {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.02em;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .page-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary);
   max-width: 680px;
-  margin-top: 0.5rem;
-  line-height: 1.6;
+  margin-top: 3px;
+  line-height: 1.5;
 }
 
-.filter-bar {
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Compact KPI Bar */
+.compact-kpi-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  padding: 10px 18px;
   border-radius: var(--radius-lg);
-  background-color: #ffffff;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.search-wrap {
-  flex: 1;
-  min-width: 280px;
-}
-
-.filter-options {
-  display: flex;
+  background: #ffffff;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.filter-select {
-  height: 42px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-app);
-  background-color: #ffffff;
-  font-size: 13px;
-  color: var(--text-main);
-  outline: none;
-  cursor: pointer;
+.kpi-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 180px;
 }
 
+.kpi-icon-halo {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.halo-blue { background: #eff6ff; color: #2563eb; }
+.halo-rose { background: #fef2f2; color: #dc2626; }
+.halo-emerald { background: #ecfdf5; color: #059669; }
+
+.kpi-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kpi-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--slate-500);
+  line-height: 1.2;
+}
+
+.kpi-value {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+
+.kpi-unit {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--slate-400);
+}
+
+.text-rose {
+  color: var(--danger-600);
+}
+
+.text-emerald {
+  color: var(--success-700);
+}
+
+.kpi-divider {
+  width: 1px;
+  height: 28px;
+  background-color: var(--border-app);
+}
+
+/* Table Card & Toolbar */
 .table-card {
   border-radius: var(--radius-xl);
   background-color: #ffffff;
   overflow: hidden;
+  width: 100%;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border-app);
+  gap: 12px;
+  flex-wrap: wrap;
+  background-color: #ffffff;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 380px;
+  min-width: 240px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--slate-400);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-app);
+  font-size: 13px;
+  color: var(--text-main);
+  outline: none;
+  background: #ffffff;
+  transition: all var(--duration-fast) ease;
+}
+
+.search-input:focus {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.filter-options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-app);
+  background-color: #ffffff;
+  font-size: 12.5px;
+  color: var(--text-main);
+  outline: none;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) ease;
+}
+
+.filter-select:focus {
+  border-color: var(--primary-500);
 }
 
 .table-responsive {
   overflow-x: auto;
+  width: 100%;
 }
 
 .app-table {
@@ -389,20 +519,21 @@ const confirmDelete = () => {
 }
 
 .app-table th {
-  padding: 14px 18px;
+  padding: 12px 16px;
   background-color: var(--slate-50);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--slate-600);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   border-bottom: 1px solid var(--border-app);
+  white-space: nowrap;
 }
 
 .app-table td {
-  padding: 14px 18px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border-app);
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-main);
   vertical-align: middle;
 }
@@ -417,7 +548,7 @@ const confirmDelete = () => {
 }
 
 .m-name {
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--text-main);
 }
 
@@ -428,16 +559,16 @@ const confirmDelete = () => {
 
 .cat-pill {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: var(--radius-full);
   background-color: var(--slate-100);
   color: var(--slate-700);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .stock-number {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -454,8 +585,8 @@ const confirmDelete = () => {
 }
 
 .action-icon-btn {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-app);
   background-color: #ffffff;
@@ -479,13 +610,33 @@ const confirmDelete = () => {
   border-color: #fecaca;
 }
 
-@media (max-width: 900px) {
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
-  .filter-bar {
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 800px) {
+  .compact-kpi-bar {
     flex-direction: column;
     align-items: stretch;
+  }
+  .kpi-divider {
+    display: none;
+  }
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-wrap {
+    max-width: 100%;
+  }
+  .filter-options {
+    width: 100%;
+  }
+  .filter-select {
+    flex: 1;
   }
 }
 </style>

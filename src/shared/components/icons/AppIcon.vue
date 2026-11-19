@@ -359,6 +359,18 @@
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </template>
 
+    <!-- Wallet / Kasir Laci -->
+    <template v-else-if="name === 'wallet'">
+      <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+      <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+    </template>
+
+    <!-- Arrow Down Left (Inflow) -->
+    <template v-else-if="name === 'arrow-down-left'">
+      <line x1="17" y1="7" x2="7" y2="17" />
+      <polyline points="17 17 7 17 7 7" />
+    </template>
+
     <!-- Fallback / Circle -->
     <circle v-else cx="12" cy="12" r="10" />
   </svg>

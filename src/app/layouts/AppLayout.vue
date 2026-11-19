@@ -50,6 +50,8 @@ const uiStore = useUiStore()
   display: flex;
   background-color: var(--bg-app);
   position: relative;
+  width: 100%;
+  overflow-x: hidden;
 }
 
 .main-wrapper {
@@ -58,6 +60,8 @@ const uiStore = useUiStore()
   flex-direction: column;
   margin-left: var(--sidebar-width);
   min-height: 100vh;
+  min-width: 0;
+  max-width: 100%;
   transition: margin-left var(--duration-normal) var(--ease-spring);
 }
 
@@ -70,6 +74,8 @@ const uiStore = useUiStore()
   padding: 24px;
   max-width: 1440px;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 0 auto;
 }
 

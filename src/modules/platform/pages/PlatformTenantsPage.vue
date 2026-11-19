@@ -1,10 +1,10 @@
 <template>
   <div class="platform-tenants-page animate-fade-in">
-    <!-- Header -->
+    <!-- Compact Header -->
     <header class="page-header">
-      <div>
+      <div class="header-titles">
         <div class="header-badge">
-          <AppIcon name="store" :size="16" />
+          <AppIcon name="store" :size="14" />
           <span>Manajemen Klien SaaS</span>
         </div>
         <h1 class="page-title">Daftar Tenant & Pengguna POS</h1>
@@ -13,54 +13,58 @@
         </p>
       </div>
 
-      <BaseButton variant="primary" size="lg" @click="openCreateModal">
-        <template #icon><AppIcon name="plus" :size="18" /></template>
-        Tambah Tenant Baru
-      </BaseButton>
+      <div class="header-actions">
+        <BaseButton variant="primary" size="md" @click="openCreateModal">
+          <template #icon><AppIcon name="plus" :size="16" /></template>
+          Tambah Tenant Baru
+        </BaseButton>
+      </div>
     </header>
 
-    <!-- Search & Filter Bar -->
-    <div class="filter-bar base-card card-bordered">
-      <div class="search-box">
-        <BaseInput
-          v-model="searchQuery"
-          placeholder="Cari nama bisnis, subdomain, atau nama pemilik..."
-          :clearable="true"
-        >
-          <template #prefix><AppIcon name="search" :size="16" /></template>
-        </BaseInput>
-      </div>
-
-      <div class="filter-options">
-        <!-- Status Filter Pills -->
-        <div class="status-pills">
-          <button
-            v-for="s in statusOptions"
-            :key="s.value"
-            type="button"
-            :class="['pill-btn', { 'is-active': selectedStatus === s.value }]"
-            @click="selectedStatus = s.value"
-          >
-            {{ s.label }}
-          </button>
+    <!-- Tenants Data Table Card (Integrated Toolbar & Prominent Table) -->
+    <div class="table-card base-card card-bordered">
+      <!-- Integrated Table Toolbar -->
+      <div class="table-toolbar">
+        <div class="search-box">
+          <AppIcon name="search" :size="16" class="search-icon" />
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Cari nama bisnis, subdomain, atau nama pemilik..."
+            class="search-input"
+          />
         </div>
 
-        <!-- Plan Filter Dropdown -->
-        <select v-model="selectedPlan" class="plan-filter-select">
-          <option value="all">Semua Paket SaaS</option>
-          <option v-for="plan in platformStore.plans" :key="plan.id" :value="plan.id">
-            {{ plan.name }}
-          </option>
-        </select>
-      </div>
-    </div>
+        <div class="filter-controls">
+          <!-- Status Filter Pills -->
+          <div class="status-pills">
+            <button
+              v-for="s in statusOptions"
+              :key="s.value"
+              type="button"
+              :class="['pill-btn', { 'is-active': selectedStatus === s.value }]"
+              @click="selectedStatus = s.value"
+            >
+              {{ s.label }}
+            </button>
+          </div>
 
-    <!-- Tenants Data Table -->
-    <div class="table-card base-card card-bordered">
+          <!-- Plan Filter Dropdown -->
+          <select v-model="selectedPlan" class="plan-filter-select">
+            <option value="all">Semua Paket SaaS</option>
+            <option v-for="plan in platformStore.plans" :key="plan.id" :value="plan.id">
+              {{ plan.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Table Section -->
       <div class="table-responsive">
         <table class="tenants-table">
           <thead>
             <tr>
+              <th class="text-center col-no">No.</th>
               <th>Bisnis & Subdomain</th>
               <th>Pemilik (Owner)</th>
               <th>Paket Langganan</th>
@@ -72,15 +76,18 @@
           </thead>
           <tbody>
             <tr v-if="filteredTenants.length === 0">
-              <td colspan="7" class="text-center py-8">
+              <td colspan="8" class="text-center py-8">
                 <div class="empty-state">
-                  <AppIcon name="store" :size="40" custom-class="text-slate-400" />
-                  <p class="mt-2 font-semibold">Tidak ada tenant yang sesuai dengan filter.</p>
+                  <AppIcon name="store" :size="36" custom-class="text-slate-400" />
+                  <p class="mt-2 font-semibold text-slate-700">Tidak ada tenant yang sesuai dengan filter.</p>
                 </div>
               </td>
             </tr>
 
-            <tr v-for="t in filteredTenants" :key="t.id" class="tenant-row">
+            <tr v-for="(t, index) in filteredTenants" :key="t.id" class="tenant-row">
+              <!-- Numbering -->
+              <td class="text-center font-medium text-slate-500 col-no">{{ index + 1 }}</td>
+
               <!-- Business & Domain -->
               <td>
                 <div class="tenant-identity">
@@ -145,14 +152,14 @@
                     title="Masuk ke Akun Tenant (Impersonate)"
                     @click="impersonateTenant(t)"
                   >
-                    <AppIcon name="user" :size="15" />
+                    <AppIcon name="user" :size="14" />
                     <span>Login</span>
                   </button>
 
                   <!-- Edit Tenant -->
                   <button
                     type="button"
-                    class="action-btn btn-edit"
+                    class="action-icon-btn btn-edit"
                     title="Ubah Data Tenant"
                     @click="openEditModal(t)"
                   >
@@ -163,7 +170,7 @@
                   <button
                     v-if="t.status === 'active'"
                     type="button"
-                    class="action-btn btn-suspend"
+                    class="action-icon-btn btn-suspend"
                     title="Bekukan Akun (Suspend)"
                     @click="promptSuspend(t)"
                   >
@@ -172,7 +179,7 @@
                   <button
                     v-else
                     type="button"
-                    class="action-btn btn-activate"
+                    class="action-icon-btn btn-activate"
                     title="Aktifkan Kembali Akun"
                     @click="activateTenant(t)"
                   >
@@ -182,11 +189,11 @@
                   <!-- Delete -->
                   <button
                     type="button"
-                    class="action-btn btn-delete"
+                    class="action-icon-btn btn-delete"
                     title="Hapus Tenant Permanen"
                     @click="promptDelete(t)"
                   >
-                    <AppIcon name="x" :size="15" />
+                    <AppIcon name="trash" :size="15" />
                   </button>
                 </div>
               </td>
@@ -235,7 +242,6 @@ import { useAuthStore } from '../../../shared/stores/authStore'
 import { useToast } from '../../../shared/composables/useToast'
 
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
-import BaseInput from '../../../shared/components/ui/BaseInput.vue'
 import BaseBadge from '../../../shared/components/ui/BaseBadge.vue'
 import ConfirmModal from '../../../shared/components/ui/ConfirmModal.vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
@@ -374,7 +380,9 @@ const impersonateTenant = (tenant) => {
 .platform-tenants-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .page-header {
@@ -385,52 +393,104 @@ const impersonateTenant = (tenant) => {
   flex-wrap: wrap;
 }
 
+.header-titles {
+  display: flex;
+  flex-direction: column;
+}
+
 .header-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 3px 9px;
   background-color: #ede9fe;
   color: #5b21b6;
   border-radius: var(--radius-full);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  width: fit-content;
 }
 
 .page-title {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .page-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary);
   max-width: 720px;
-  margin-top: 2px;
+  margin-top: 3px;
+  line-height: 1.5;
 }
 
-/* Filter Bar */
-.filter-bar {
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Table Card & Integrated Toolbar */
+.table-card {
+  border-radius: var(--radius-xl);
+  background-color: #ffffff;
+  overflow: hidden;
+  width: 100%;
+}
+
+.table-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 20px;
-  gap: 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border-app);
+  gap: 12px;
   flex-wrap: wrap;
+  background-color: #ffffff;
 }
 
 .search-box {
+  position: relative;
   flex: 1;
-  max-width: 440px;
+  max-width: 380px;
+  min-width: 240px;
 }
 
-.filter-options {
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--slate-400);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-app);
+  font-size: 13px;
+  color: var(--text-main);
+  outline: none;
+  background: #ffffff;
+  transition: all var(--duration-fast) ease;
+}
+
+.search-input:focus {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.filter-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -443,36 +503,38 @@ const impersonateTenant = (tenant) => {
 }
 
 .pill-btn {
-  padding: 6px 12px;
-  font-size: 12.5px;
+  padding: 5px 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--slate-600);
   border-radius: var(--radius-sm);
   transition: all var(--duration-fast) ease;
+  cursor: pointer;
 }
 
 .pill-btn.is-active {
   background-color: #ffffff;
   color: var(--primary-600);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .plan-filter-select {
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-app);
   background-color: #ffffff;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-main);
   outline: none;
+  cursor: pointer;
+}
+
+.plan-filter-select:focus {
+  border-color: var(--primary-500);
 }
 
 /* Table */
-.table-card {
-  overflow: hidden;
-}
-
 .table-responsive {
   width: 100%;
   overflow-x: auto;
@@ -482,47 +544,53 @@ const impersonateTenant = (tenant) => {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .tenants-table th {
-  padding: 14px 20px;
+  padding: 12px 16px;
   background-color: var(--slate-50);
-  color: var(--text-muted);
-  font-size: 11.5px;
+  color: var(--slate-600);
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  border-bottom: 1px solid var(--slate-200);
+  border-bottom: 1px solid var(--border-app);
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .tenants-table td {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--slate-100);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-app);
   vertical-align: middle;
 }
 
-.tenant-row:hover {
-  background-color: #f8fbff;
+.tenant-row:hover td {
+  background-color: var(--slate-50);
+}
+
+.col-no {
+  width: 44px;
+  text-align: center;
 }
 
 .tenant-identity {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .tenant-name {
   font-weight: 700;
   color: var(--text-main);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .tenant-subdomain {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--primary-600);
   font-family: monospace;
 }
@@ -531,7 +599,7 @@ const impersonateTenant = (tenant) => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 10.5px;
   color: #047857;
   background-color: #ecfdf5;
   padding: 1px 6px;
@@ -543,15 +611,17 @@ const impersonateTenant = (tenant) => {
 .owner-info {
   display: flex;
   flex-direction: column;
+  gap: 1px;
 }
 
 .owner-name {
   font-weight: 600;
   color: var(--text-main);
+  font-size: 13px;
 }
 
 .owner-contact, .owner-phone {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
@@ -563,11 +633,11 @@ const impersonateTenant = (tenant) => {
 
 .plan-badge {
   display: inline-block;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #4338ca;
   background-color: #ede9fe;
-  padding: 2px 8px;
+  padding: 1px 7px;
   border-radius: var(--radius-sm);
   width: fit-content;
 }
@@ -578,16 +648,16 @@ const impersonateTenant = (tenant) => {
 }
 
 .outlets-count-pill {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   background-color: var(--slate-100);
   color: var(--slate-700);
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: var(--radius-sm);
 }
 
 .date-text {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
@@ -597,14 +667,15 @@ const impersonateTenant = (tenant) => {
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  height: 32px;
+  gap: 5px;
+  height: 30px;
   padding: 0 10px;
   border-radius: var(--radius-md);
   font-size: 12px;
@@ -623,17 +694,63 @@ const impersonateTenant = (tenant) => {
 .btn-impersonate:hover {
   background-color: var(--primary-600);
   color: #ffffff;
+  border-color: var(--primary-600);
 }
 
-.btn-edit:hover { background-color: var(--slate-100); color: var(--primary-600); }
+.action-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-app);
+  background-color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all var(--duration-fast) ease;
+}
+
+.btn-edit:hover {
+  background-color: var(--primary-50);
+  color: var(--primary-600);
+  border-color: var(--primary-200);
+}
+
 .btn-suspend { color: #d97706; }
 .btn-suspend:hover { background-color: #fffbeb; border-color: #fef3c7; }
+
 .btn-activate { color: #059669; }
 .btn-activate:hover { background-color: #ecfdf5; border-color: #d1fae5; }
+
 .btn-delete { color: #dc2626; }
 .btn-delete:hover { background-color: #fef2f2; border-color: #fee2e2; }
 
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
 .text-right { text-align: right; }
 .text-center { text-align: center; }
-.py-8 { padding-top: 32px; padding-bottom: 32px; }
+.py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+
+@media (max-width: 860px) {
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-box {
+    max-width: 100%;
+  }
+  .filter-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .status-pills {
+    overflow-x: auto;
+  }
+}
 </style>

@@ -128,6 +128,7 @@ const menuGroups = [
     title: 'OPERASIONAL',
     items: [
       { label: 'Riwayat Transaksi', path: '/app/transactions', icon: 'receipt' },
+      { label: 'Arus Kas & Biaya (Cashflow)', path: '/app/cashflow', icon: 'dollar', badge: 'Baru', badgeType: 'success' },
       { label: 'Shift Kasir', path: '/app/shifts', icon: 'clock' },
       { label: 'Pesanan Self-Order', path: '/app/orders', icon: 'cart' }
     ]

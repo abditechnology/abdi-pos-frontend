@@ -65,6 +65,17 @@ const router = createRouter({
           }
         },
         {
+          path: 'cashflow',
+          name: 'cashflow',
+          component: () => import('../modules/cashflow/pages/CashflowPage.vue'),
+          meta: {
+            title: 'Arus Kas & Buku Kas',
+            description: 'Kelola mutasi uang masuk, pengeluaran operasional toko, dan pantau laba rugi bulanan.',
+            icon: 'dollar',
+            outletScoped: true
+          }
+        },
+        {
           path: 'shifts',
           name: 'shifts',
           component: () => import('../modules/transactions/pages/ShiftsPage.vue'),
