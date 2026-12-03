@@ -2,56 +2,39 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { outletService } from '@/shared/services/outletService'
 
-export const useStaffStore = defineStore('staff', () => {
-  const staffList = ref([
-    {
-      id: 1,
-      name: 'Abdulloh Najib',
-      email: 'najib@martabaknusantara.com',
-      phone: '081234567890',
-      role: 'OWNER',
-      outletId: null,
-      outletName: 'Semua Cabang (Global)',
-      status: 'ACTIVE',
-      joinedDate: '2026-01-01',
-      lastLogin: '2026-10-25 10:30'
-    },
-    {
-      id: 2,
-      name: 'Ahmad Faiz',
-      email: 'kasir.tebet@martabaknusantara.com',
-      phone: '081234567802',
-      role: 'CASHIER',
-      outletId: 2,
-      outletName: 'Outlet Cabang - Tebet',
-      status: 'ACTIVE',
-      joinedDate: '2026-02-15',
-      lastLogin: '2026-10-25 08:00'
-    }
-  ])
+const ROLE_TO_BACKEND_CODE = {
+  OWNER: 'tenant_admin',
+  SUPERVISOR: 'supervisor',
+  CASHIER: 'cashier',
+  KITCHEN: 'kitchen'
+}
 
+function mapRoleFromBackend(roleObj) {
+  const roleCode = (roleObj?.code || roleObj?.name || 'cashier').toUpperCase()
+  if (roleCode.includes('ADMIN') || roleCode.includes('OWNER')) return 'OWNER'
+  if (roleCode.includes('SUPERVISOR') || roleCode.includes('MANAGER')) return 'SUPERVISOR'
+  if (roleCode.includes('KITCHEN') || roleCode.includes('DAPUR')) return 'KITCHEN'
+  return 'CASHIER'
+}
+
+export const useStaffStore = defineStore('staff', () => {
+  const staffList = ref([])
   const isLoading = ref(false)
 
   function mapUserFromBackend(u) {
     const roleObj = u.roles?.[0]
-    const roleCode = (roleObj?.code || roleObj?.name || 'cashier').toUpperCase()
-    let mappedRole = 'CASHIER'
-    if (roleCode.includes('ADMIN') || roleCode.includes('OWNER')) mappedRole = 'OWNER'
-    else if (roleCode.includes('SUPERVISOR') || roleCode.includes('MANAGER')) mappedRole = 'SUPERVISOR'
-    else if (roleCode.includes('KITCHEN') || roleCode.includes('DAPUR')) mappedRole = 'KITCHEN'
-
     const outlet = u.outlets?.[0]
     return {
       id: u.id,
       name: u.name,
       email: u.email,
       phone: u.phone || '-',
-      role: mappedRole,
+      role: mapRoleFromBackend(roleObj),
       outletId: outlet?.id || null,
       outletName: outlet?.name || 'Semua Cabang (Global)',
       status: (u.status || 'active').toUpperCase(),
-      joinedDate: u.created_at ? String(u.created_at).slice(0, 10) : '2026-01-01',
-      lastLogin: u.last_login_at || 'Belum pernah login'
+      joinedDate: u.created_at ? String(u.created_at).slice(0, 10) : '',
+      lastLoginAt: u.last_login_at || null
     }
   }
 
@@ -63,7 +46,7 @@ export const useStaffStore = defineStore('staff', () => {
         staffList.value = res.data.map(mapUserFromBackend)
       }
     } catch (err) {
-      console.warn('Backend fetchStaff offline, using local staff list.')
+      console.warn('Backend fetchStaff offline, keeping current staff list:', err.message)
     } finally {
       isLoading.value = false
     }
@@ -72,53 +55,59 @@ export const useStaffStore = defineStore('staff', () => {
 
   // Actions
   async function addStaff(data) {
+    const roleCode = ROLE_TO_BACKEND_CODE[data.role] || 'cashier'
+    const payload = {
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      password: data.password,
+      status: 'active',
+      role_code: roleCode,
+      outlets: data.outletId ? [Number(data.outletId)] : []
+    }
+
     try {
-      // Map role to backend role ID: 2 = Tenant Admin, 3 = Kasir
-      const roleId = data.role === 'OWNER' || data.role === 'SUPERVISOR' ? 2 : 3
-      const payload = {
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        password: data.password || 'Password123!',
-        status: 'active',
-        roles: [roleId],
-        outlets: data.outletId ? [Number(data.outletId)] : []
-      }
       const res = await outletService.createUser(payload)
       if (res?.data) {
         const created = mapUserFromBackend(res.data)
-        staffList.value.push(created)
+        staffList.value.unshift(created)
         return created
       }
     } catch (err) {
-      console.warn('Backend createUser failed, falling back to local add:', err)
+      const isOffline = err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504
+      if (!isOffline) {
+        throw err
+      }
+      console.warn('Backend createUser offline, falling back to local add:', err.message)
     }
 
     const newStaff = {
       id: `usr-${Date.now()}`,
       status: 'ACTIVE',
       joinedDate: new Date().toISOString().slice(0, 10),
-      lastLogin: 'Belum pernah login',
+      lastLoginAt: null,
       ...data
     }
-    staffList.value.push(newStaff)
+    staffList.value.unshift(newStaff)
     return newStaff
   }
 
   async function updateStaff(id, data) {
+    const roleCode = ROLE_TO_BACKEND_CODE[data.role] || 'cashier'
+    const payload = {
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      status: (data.status || 'ACTIVE').toLowerCase(),
+      role_code: roleCode,
+      outlets: data.outletId ? [Number(data.outletId)] : []
+    }
+    if (data.password) {
+      payload.password = data.password
+      payload.password_confirmation = data.passwordConfirmation || data.password
+    }
+
     try {
-      const roleId = data.role === 'OWNER' || data.role === 'SUPERVISOR' ? 2 : 3
-      const payload = {
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        status: (data.status || 'ACTIVE').toLowerCase(),
-        roles: [roleId],
-        outlets: data.outletId ? [Number(data.outletId)] : []
-      }
-      if (data.password) {
-        payload.password = data.password
-      }
       const res = await outletService.updateUser(id, payload)
       if (res?.data) {
         const updated = mapUserFromBackend(res.data)
@@ -127,7 +116,11 @@ export const useStaffStore = defineStore('staff', () => {
         return updated
       }
     } catch (err) {
-      console.warn('Backend updateUser failed, falling back to local update:', err)
+      const isOffline = err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504
+      if (!isOffline) {
+        throw err
+      }
+      console.warn('Backend updateUser offline, falling back to local update:', err.message)
     }
 
     const idx = staffList.value.findIndex(s => s.id === id)
@@ -142,7 +135,11 @@ export const useStaffStore = defineStore('staff', () => {
     try {
       await outletService.deleteUser(id)
     } catch (err) {
-      console.warn('Backend deleteUser failed, falling back to local delete:', err)
+      const isOffline = err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504
+      if (!isOffline) {
+        throw err
+      }
+      console.warn('Backend deleteUser offline, falling back to local delete:', err.message)
     }
 
     const idx = staffList.value.findIndex(s => s.id === id)

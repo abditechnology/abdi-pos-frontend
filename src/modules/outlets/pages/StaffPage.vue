@@ -155,7 +155,7 @@
                 </span>
               </td>
               <td class="text-xs text-slate-500 whitespace-nowrap">
-                {{ s.lastLogin }}
+                {{ formatLastLoginWib(s.lastLoginAt ?? s.lastLogin) }}
               </td>
               <td class="text-center">
                 <BaseBadge :variant="s.status === 'ACTIVE' ? 'success' : 'neutral'" size="sm">
@@ -259,6 +259,41 @@ const filteredStaff = computed(() => {
   })
 })
 
+function formatLastLoginWib(value) {
+  if (!value || value === 'Belum pernah login') return 'Belum pernah login'
+
+  let normalized = String(value).trim()
+  // Normalize naive SQL timestamps (without timezone info) as UTC
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(normalized)) {
+    normalized = normalized.replace(' ', 'T')
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(normalized)) {
+      normalized += ':00'
+    }
+    normalized += 'Z'
+  }
+
+  const parsed = new Date(normalized)
+  if (Number.isNaN(parsed.getTime())) {
+    return String(value)
+  }
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(parsed)
+
+  const getPart = (type) => parts.find(p => p.type === type)?.value || '00'
+  const hour = getPart('hour') === '24' ? '00' : getPart('hour')
+
+  return `${getPart('day')} - ${getPart('month')} - ${getPart('year')}, ${hour}:${getPart('minute')}:${getPart('second')} WIB`
+}
+
 function openAddModal() {
   selectedStaff.value = null
   showStaffModal.value = true
@@ -275,10 +310,14 @@ function confirmDelete(s) {
 }
 
 async function executeDelete() {
-  if (staffToDelete.value) {
+  if (!staffToDelete.value) return
+  try {
     await staffStore.deleteStaff(staffToDelete.value.id)
     toast.success(`Akun staf ${staffToDelete.value.name} telah dihapus.`)
     showDeleteConfirm.value = false
+  } catch (err) {
+    const msg = err.getFirstError ? err.getFirstError() : (err.message || 'Gagal menghapus akun staf.')
+    toast.error(msg, 'Gagal Menghapus')
   }
 }
 
