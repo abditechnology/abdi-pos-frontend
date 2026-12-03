@@ -102,10 +102,11 @@ class ApiClient {
 
     const url = this.buildUrl(endpoint, params)
     const token = this.getToken()
+    const isFormData = typeof FormData !== 'undefined' && data instanceof FormData
 
     const requestHeaders = {
       'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...headers,
     }
 
@@ -120,7 +121,7 @@ class ApiClient {
     }
 
     if (data && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase())) {
-      config.body = JSON.stringify(data)
+      config.body = isFormData ? data : JSON.stringify(data)
     }
 
     try {

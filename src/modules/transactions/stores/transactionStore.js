@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { shiftService } from '../../../shared/services/shiftService'
 import { orderService } from '../../../shared/services/orderService'
+import { useOutletStore } from '../../../shared/stores/outletStore'
+import { useSettingsStore, formatInvoicePreview } from '../../settings/stores/settingsStore'
 
 export const useTransactionStore = defineStore('transaction', () => {
   const transactions = ref([])
@@ -169,7 +171,7 @@ export const useTransactionStore = defineStore('transaction', () => {
     let createdOrder = null
     try {
       const outletId = Number(txData.outletId) || 1
-      const res = await orderService.createOrder({
+      const orderPayload = {
         outlet_id: outletId,
         customer_id: txData.customerId ? Number(txData.customerId) : null,
         items: txData.items.map(item => ({
@@ -178,7 +180,14 @@ export const useTransactionStore = defineStore('transaction', () => {
           unit_price: Number(item.price),
         })),
         notes: txData.notes || 'Kasir POS',
-      })
+      }
+      if (txData.taxRate !== undefined) {
+        orderPayload.tax_rate = Number(txData.taxRate)
+      }
+      if (txData.serviceChargeRate !== undefined) {
+        orderPayload.service_charge_rate = Number(txData.serviceChargeRate)
+      }
+      const res = await orderService.createOrder(orderPayload)
       if (res?.data?.id) {
         createdOrder = res.data
         try {
@@ -204,9 +213,13 @@ export const useTransactionStore = defineStore('transaction', () => {
       console.warn('Backend createOrder offline, stored locally:', e.message)
     }
 
+    const settingsStore = useSettingsStore()
+    const outletStore = useOutletStore()
+    const outletCode = outletStore.outlets?.find(o => o.id === Number(txData.outletId))?.code || outletStore.currentOutlet?.code || 'POS'
+
     const newTx = {
       id: createdOrder?.id || `tx-${Date.now()}`,
-      invoiceNumber: createdOrder?.order_number || `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(transactions.value.length + 1).padStart(3, '0')}`,
+      invoiceNumber: createdOrder?.order_number || formatInvoicePreview(settingsStore.settings.invoiceFormat, transactions.value.length + 1, outletCode),
       date: new Date().toISOString().replace('T', ' ').slice(0, 19),
       status: 'PAID',
       ...txData

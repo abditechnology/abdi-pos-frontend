@@ -10,10 +10,16 @@
       <div class="thermal-receipt">
         <!-- Store Header -->
         <div class="receipt-header">
-          <div class="store-badge">ABDI POS</div>
-          <h3 class="store-name">{{ transaction.outletName || 'Abdi Martabak & Terang Bulan' }}</h3>
-          <p class="store-sub">Jl. Boulevard Raya Blok RGM No. 12, Bekasi Selatan</p>
-          <p class="store-sub">Telp: 0812-3456-7890 • POS SaaS Multi-outlet</p>
+          <img
+            v-if="businessSettings.logoUrl"
+            :src="businessSettings.logoUrl"
+            :alt="businessSettings.brandName"
+            class="receipt-brand-logo"
+          />
+          <div class="store-badge">{{ businessSettings.brandName || 'ABDI POS' }}</div>
+          <h3 class="store-name">{{ transaction.outletName || businessSettings.brandName || 'Abdi POS' }}</h3>
+          <p v-if="businessSettings.headquartersAddress" class="store-sub">{{ businessSettings.headquartersAddress }}</p>
+          <p v-if="businessSettings.businessPhone" class="store-sub">Telp: {{ businessSettings.businessPhone }}</p>
           <div class="receipt-divider-dashed"></div>
         </div>
 
@@ -106,8 +112,13 @@
         <!-- Receipt Footer Note -->
         <div class="receipt-footer">
           <div class="receipt-divider-dashed"></div>
-          <p class="footer-msg">Terima kasih atas kunjungan Anda!</p>
-          <p class="footer-sub">Simpan struk ini sebagai bukti pembayaran sah.</p>
+          <p
+            v-for="(line, lIdx) in footerLines"
+            :key="lIdx"
+            :class="lIdx === 0 ? 'footer-msg' : 'footer-sub'"
+          >
+            {{ line }}
+          </p>
           <div class="barcode-stub">
             ||| | | |||| || | ||||| |||| | ||
             <div class="barcode-text">{{ transaction.invoiceNumber }}</div>
@@ -176,13 +187,14 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import BaseModal from '@/shared/components/ui/BaseModal.vue'
 import BaseButton from '@/shared/components/ui/BaseButton.vue'
 import ConfirmModal from '@/shared/components/ui/ConfirmModal.vue'
 import AppIcon from '@/shared/components/icons/AppIcon.vue'
 import { useToast } from '@/shared/composables/useToast'
 import { useTransactionStore } from '../stores/transactionStore'
+import { useSettingsStore } from '@/modules/settings/stores/settingsStore'
 
 const props = defineProps({
   modelValue: {
@@ -199,6 +211,19 @@ const emit = defineEmits(['update:modelValue', 'transaction-updated'])
 
 const toast = useToast()
 const transactionStore = useTransactionStore()
+const settingsStore = useSettingsStore()
+
+const businessSettings = computed(() => settingsStore.settings)
+const footerLines = computed(() => {
+  const raw = businessSettings.value.receiptFooterText || 'Terima kasih atas kunjungan Anda!\nSimpan struk ini sebagai bukti pembayaran sah.'
+  return raw.split('\n').map(s => s.trim()).filter(Boolean)
+})
+
+watch(() => props.modelValue, (open) => {
+  if (open && !settingsStore.isLoaded) {
+    settingsStore.fetchSettings().catch(() => {})
+  }
+}, { immediate: true })
 
 const isPrinting = ref(false)
 const showVoidConfirm = ref(false)
@@ -268,6 +293,15 @@ function confirmVoidAction() {
 
 .receipt-header {
   text-align: center;
+}
+
+.receipt-brand-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin: 0 auto 8px;
+  display: block;
 }
 
 .store-badge {

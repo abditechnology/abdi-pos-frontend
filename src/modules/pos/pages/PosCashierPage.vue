@@ -104,8 +104,12 @@
           <strong>Rp {{ formatNumber(cartSubtotal) }}</strong>
         </div>
         <div class="summary-line">
-          <span>Pajak (PB1 10%)</span>
+          <span>Pajak (PPN {{ taxRate }}%)</span>
           <span>Rp {{ formatNumber(cartTax) }}</span>
+        </div>
+        <div v-if="serviceChargeRate > 0" class="summary-line">
+          <span>Biaya Layanan ({{ serviceChargeRate }}%)</span>
+          <span>Rp {{ formatNumber(cartServiceCharge) }}</span>
         </div>
         <div class="summary-line total-line">
           <span>Total Tagihan</span>
@@ -164,10 +168,14 @@ import MoneyDisplay from '../../../shared/components/ui/MoneyDisplay.vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
 import { useProductStore } from '../../products/stores/productStore'
 import { useTransactionStore } from '../../transactions/stores/transactionStore'
+import { useSettingsStore } from '../../settings/stores/settingsStore'
+import { useOutletStore } from '../../../shared/stores/outletStore'
 
 const toast = useToast()
 const productStore = useProductStore()
 const transactionStore = useTransactionStore()
+const settingsStore = useSettingsStore()
+const outletStore = useOutletStore()
 const searchInputRef = ref(null)
 
 const handlePosKeydown = (e) => {
@@ -180,7 +188,8 @@ const handlePosKeydown = (e) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handlePosKeydown)
-  await Promise.all([
+  await Promise.allSettled([
+    settingsStore.fetchSettings(),
     productStore.fetchCategories(),
     productStore.fetchProducts()
   ])
@@ -229,12 +238,19 @@ const cartSubtotal = computed(() => {
   return cart.value.reduce((sum, item) => sum + item.price * item.qty, 0)
 })
 
+const taxRate = computed(() => Number(settingsStore.settings.taxRate ?? 11))
+const serviceChargeRate = computed(() => Number(settingsStore.settings.serviceChargeRate ?? 0))
+
 const cartTax = computed(() => {
-  return Math.round(cartSubtotal.value * 0.1)
+  return Math.round(cartSubtotal.value * (taxRate.value / 100))
+})
+
+const cartServiceCharge = computed(() => {
+  return Math.round(cartSubtotal.value * (serviceChargeRate.value / 100))
 })
 
 const cartGrandTotal = computed(() => {
-  return cartSubtotal.value + cartTax.value
+  return cartSubtotal.value + cartTax.value + cartServiceCharge.value
 })
 
 const addToCart = (product) => {
@@ -261,7 +277,7 @@ const processCheckout = async () => {
   try {
     const grand = cartGrandTotal.value
     const tx = await transactionStore.addTransaction({
-      outletId: 1,
+      outletId: outletStore.currentOutletId || 1,
       items: cart.value.map(item => ({
         productId: item.id,
         id: item.id,
@@ -272,6 +288,8 @@ const processCheckout = async () => {
       })),
       subtotal: cartSubtotal.value,
       tax: cartTax.value,
+      taxRate: taxRate.value,
+      serviceChargeRate: serviceChargeRate.value,
       discount: 0,
       total: grand,
       paymentMethod: paymentMethod.value,
