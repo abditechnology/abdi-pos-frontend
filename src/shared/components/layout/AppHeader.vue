@@ -15,7 +15,7 @@
       <div class="breadcrumb-container">
         <div class="tenant-tag">
           <span class="tenant-dot" />
-          <span class="tenant-name">{{ authStore.tenant.name }}</span>
+          <span class="tenant-name">{{ authStore.tenant?.name }}</span>
         </div>
         <span class="breadcrumb-separator">/</span>
         <span class="current-page">{{ currentPageTitle }}</span>
@@ -154,6 +154,7 @@
               </button>
 
               <router-link
+                v-if="authStore.user?.roleCode === 'superadmin' || authStore.user?.isImpersonating"
                 to="/platform/dashboard"
                 class="dropdown-menu-item"
                 @click="isProfileOpen = false"
@@ -242,8 +243,8 @@ const promptLogout = () => {
   isLogoutModalOpen.value = true
 }
 
-const confirmLogout = () => {
-  authStore.logout()
+const confirmLogout = async () => {
+  await authStore.logout()
   isLogoutModalOpen.value = false
   router.push('/login')
 }

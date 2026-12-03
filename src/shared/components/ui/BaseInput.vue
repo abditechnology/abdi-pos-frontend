@@ -15,13 +15,22 @@
 
       <!-- Native Input -->
       <input
+        ref="inputRef"
         :id="inputId"
+        :name="name || undefined"
         :type="type"
         :value="modelValue"
         :placeholder="placeholder"
+        :required="required"
         :disabled="disabled"
         :readonly="readonly"
         :autocomplete="autocomplete"
+        :spellcheck="spellcheck"
+        :autocapitalize="autocapitalize"
+        :autocorrect="autocorrect"
+        :enterkeyhint="enterkeyhint"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="describedById"
         class="native-input"
         @input="handleInput"
         @focus="isFocused = true"
@@ -48,11 +57,11 @@
     <!-- Error Message or Help Text -->
     <div class="field-footer">
       <Transition name="fade-slide">
-        <span v-if="error" class="error-text">
+        <span v-if="error" :id="errorId" class="error-text" role="alert" aria-live="polite">
           <AppIcon name="alert-circle" :size="12" />
           {{ error }}
         </span>
-        <span v-else-if="helpText" class="help-text">
+        <span v-else-if="helpText" :id="helpId" class="help-text">
           {{ helpText }}
         </span>
       </Transition>
@@ -61,10 +70,18 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, useId } from 'vue'
 import AppIcon from '../icons/AppIcon.vue'
 
 const props = defineProps({
+  id: {
+    type: String,
+    default: ''
+  },
+  name: {
+    type: String,
+    default: ''
+  },
   modelValue: {
     type: [String, Number],
     default: ''
@@ -108,12 +125,37 @@ const props = defineProps({
   autocomplete: {
     type: String,
     default: 'off'
+  },
+  spellcheck: {
+    type: [Boolean, String],
+    default: undefined
+  },
+  autocapitalize: {
+    type: String,
+    default: undefined
+  },
+  autocorrect: {
+    type: String,
+    default: undefined
+  },
+  enterkeyhint: {
+    type: String,
+    default: undefined
   }
 })
 
 const emit = defineEmits(['update:modelValue', 'clear'])
 const isFocused = ref(false)
-const inputId = `input-${Math.random().toString(36).substring(2, 9)}`
+const inputRef = ref(null)
+const generatedId = useId()
+const inputId = computed(() => props.id || generatedId)
+const errorId = computed(() => `${inputId.value}-error`)
+const helpId = computed(() => `${inputId.value}-help`)
+const describedById = computed(() => {
+  if (props.error) return errorId.value
+  if (props.helpText) return helpId.value
+  return undefined
+})
 
 const handleInput = (e) => {
   emit('update:modelValue', e.target.value)
@@ -123,6 +165,10 @@ const clearValue = () => {
   emit('update:modelValue', '')
   emit('clear')
 }
+
+defineExpose({
+  focus: () => inputRef.value?.focus()
+})
 </script>
 
 <style scoped>
@@ -181,6 +227,12 @@ const clearValue = () => {
 
 .native-input::placeholder {
   color: var(--slate-400);
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .native-input {
+    font-size: 16px;
+  }
 }
 
 .input-prefix {

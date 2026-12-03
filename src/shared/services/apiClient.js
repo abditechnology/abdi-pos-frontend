@@ -37,17 +37,23 @@ class ApiClient {
    * Retrieve active bearer token from storage
    */
   getToken() {
-    return localStorage.getItem(this.tokenKey) || null
+    return localStorage.getItem(this.tokenKey) || sessionStorage.getItem(this.tokenKey) || null
   }
 
   /**
    * Save active bearer token to storage
    */
-  setToken(token) {
+  setToken(token, remember = true) {
     if (token) {
-      localStorage.setItem(this.tokenKey, token)
+      if (remember) {
+        localStorage.setItem(this.tokenKey, token)
+        sessionStorage.removeItem(this.tokenKey)
+      } else {
+        sessionStorage.setItem(this.tokenKey, token)
+        localStorage.removeItem(this.tokenKey)
+      }
     } else {
-      localStorage.removeItem(this.tokenKey)
+      this.clearToken()
     }
   }
 
@@ -56,6 +62,7 @@ class ApiClient {
    */
   clearToken() {
     localStorage.removeItem(this.tokenKey)
+    sessionStorage.removeItem(this.tokenKey)
   }
 
   /**
@@ -139,7 +146,9 @@ class ApiClient {
         // Special handling for 401 Unauthenticated
         if (response.status === 401) {
           this.clearToken()
-          // Emit or dispatch unauthenticated event if necessary
+          if (typeof window !== 'undefined' && !endpoint.includes('/auth/login')) {
+            window.dispatchEvent(new CustomEvent('abdi:unauthorized'))
+          }
         }
 
         throw new ApiError(message, response.status, errors, json)

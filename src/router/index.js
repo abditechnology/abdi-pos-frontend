@@ -15,8 +15,15 @@ import PlatformProfilePage from '../modules/platform/pages/PlatformProfilePage.v
 import LoginPage from '../modules/auth/pages/LoginPage.vue'
 import ProfilePage from '../modules/auth/pages/ProfilePage.vue'
 
-// Mode transition store
+// Mode transition & Auth stores
 import { useModeTransitionStore } from '../shared/stores/modeTransitionStore'
+import { useAuthStore } from '../shared/stores/authStore'
+
+const getRoleHomePath = (user) => {
+  if (user?.roleCode === 'superadmin') return '/platform/dashboard'
+  if (user?.roleCode === 'cashier') return '/pos'
+  return '/app/dashboard'
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -25,15 +32,16 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: LoginPage,
-      meta: { title: 'Masuk Akun — Abdi POS' }
+      meta: { title: 'Masuk Akun', guestOnly: true }
     },
     {
       path: '/',
-      redirect: '/app/dashboard'
+      redirect: '/login'
     },
     {
       path: '/app',
       component: AppLayout,
+      meta: { requiresAuth: true },
       children: [
         {
           path: 'profile',
@@ -224,6 +232,7 @@ const router = createRouter({
     {
       path: '/pos',
       component: AppLayout,
+      meta: { requiresAuth: true },
       children: [
         {
           path: '',
@@ -237,6 +246,7 @@ const router = createRouter({
     {
       path: '/platform',
       component: PlatformLayout,
+      meta: { requiresAuth: true, requiresSuperadmin: true },
       children: [
         {
           path: '',
@@ -289,7 +299,7 @@ const router = createRouter({
     // Fallback redirect
     {
       path: '/:pathMatch(.*)*',
-      redirect: '/app/dashboard'
+      redirect: '/login'
     }
   ],
   scrollBehavior() {
@@ -297,8 +307,29 @@ const router = createRouter({
   }
 })
 
-// Navigation Guard for Smooth Animated Loading between Tenant and Superadmin Modes
-router.beforeEach((to, from) => {
+// Navigation Guard for Auth, Role Access, and Smooth Mode Transitions
+router.beforeEach(async (to, from) => {
+  const authStore = useAuthStore()
+  await authStore.initAuth()
+
+  const requiresAuth = to.matched.some(record => record.meta?.requiresAuth)
+  const requiresSuperadmin = to.matched.some(record => record.meta?.requiresSuperadmin)
+
+  if (requiresAuth && !authStore.isAuthenticated) {
+    return {
+      name: 'login',
+      query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : undefined
+    }
+  }
+
+  if (to.meta?.guestOnly && authStore.isAuthenticated) {
+    return getRoleHomePath(authStore.user)
+  }
+
+  if (requiresSuperadmin && authStore.user?.roleCode !== 'superadmin' && !authStore.user?.isImpersonating) {
+    return getRoleHomePath(authStore.user)
+  }
+
   const isFromTenant = from.matched.length > 0 && (from.path.startsWith('/app') || from.path.startsWith('/pos'))
   const isToSuperadmin = to.path.startsWith('/platform')
 

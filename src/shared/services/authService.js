@@ -4,10 +4,10 @@ export const authService = {
   /**
    * Login staff user (PRD §11.1)
    */
-  async login(credentials) {
+  async login(credentials, remember = true) {
     const res = await apiClient.post('/auth/login', credentials)
     if (res?.data?.token) {
-      apiClient.setToken(res.data.token)
+      apiClient.setToken(res.data.token, remember)
     }
     return res
   },

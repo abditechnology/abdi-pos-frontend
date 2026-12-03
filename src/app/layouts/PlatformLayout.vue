@@ -188,14 +188,14 @@
                     <span>Beralih ke Mode Tenant</span>
                   </router-link>
 
-                  <router-link
-                    to="/login"
+                  <button
+                    type="button"
                     class="dropdown-menu-item item-logout"
-                    @click="isProfileOpen = false"
+                    @click="handleLogout"
                   >
                     <AppIcon name="log-out" :size="16" />
                     <span>Keluar / Logout</span>
-                  </router-link>
+                  </button>
                 </div>
               </div>
             </Transition>
@@ -220,19 +220,28 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRoute, RouterView, RouterLink } from 'vue-router'
+import { useRoute, useRouter, RouterView, RouterLink } from 'vue-router'
 import { usePlatformStore } from '../../modules/platform/stores/platformStore'
 import { usePluginStore } from '../../shared/stores/pluginStore'
+import { useAuthStore } from '../../shared/stores/authStore'
 import AppIcon from '../../shared/components/icons/AppIcon.vue'
 import ToastContainer from '../../shared/components/ui/ToastContainer.vue'
 
 const platformStore = usePlatformStore()
 const pluginStore = usePluginStore()
+const authStore = useAuthStore()
 const route = useRoute()
+const router = useRouter()
 const isCollapsed = ref(false)
 
 const isProfileOpen = ref(false)
 const profileDropdownRef = ref(null)
+
+const handleLogout = async () => {
+  isProfileOpen.value = false
+  await authStore.logout()
+  router.push('/login')
+}
 
 const handleClickOutside = (e) => {
   if (profileDropdownRef.value && !profileDropdownRef.value.contains(e.target)) {

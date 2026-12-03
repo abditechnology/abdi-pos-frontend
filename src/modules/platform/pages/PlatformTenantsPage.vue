@@ -368,6 +368,8 @@ const impersonateTenant = (tenant) => {
     name: tenant.ownerName,
     email: tenant.ownerEmail,
     role: 'Owner (Impersonated by Superadmin)',
+    roleCode: 'owner',
+    isImpersonating: true,
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces'
   }
 

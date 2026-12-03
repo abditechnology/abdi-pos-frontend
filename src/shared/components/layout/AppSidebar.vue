@@ -80,7 +80,11 @@
 
     <!-- Sidebar Footer / Subscription Status & Superadmin Switcher -->
     <div v-if="!uiStore.isSidebarCollapsed" class="sidebar-footer">
-      <router-link to="/platform/dashboard" class="superadmin-switch-btn">
+      <router-link
+        v-if="authStore.user?.roleCode === 'superadmin' || authStore.user?.isImpersonating"
+        to="/platform/dashboard"
+        class="superadmin-switch-btn"
+      >
         <AppIcon name="shield" :size="16" />
         <span>Konsol Superadmin (Owner)</span>
       </router-link>
@@ -90,7 +94,7 @@
           <AppIcon name="sparkles" :size="16" />
         </div>
         <div class="sub-info">
-          <span class="sub-plan">{{ authStore.tenant.plan }}</span>
+          <span class="sub-plan">{{ authStore.tenant?.plan }}</span>
           <span class="sub-status">Lisensi Aktif</span>
         </div>
       </div>

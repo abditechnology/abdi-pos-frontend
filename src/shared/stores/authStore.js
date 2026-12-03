@@ -2,39 +2,15 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useToast } from '../composables/useToast'
 import { authService } from '../services/authService'
+import { apiClient } from '../services/apiClient'
 
 export const useAuthStore = defineStore('auth', () => {
   const toast = useToast()
 
-  // Current active user
-  const user = ref({
-    id: 1,
-    name: 'Ahmad Najib',
-    email: 'najib@martabaknusantara.com',
-    role: 'Owner & Tenant Admin',
-    roleCode: 'owner', // 'owner', 'cashier', 'superadmin'
-    phone: '0812-3456-7890',
-    address: 'Jl. Jenderal Sudirman No. 45, Kebayoran Baru, Jakarta Selatan',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces',
-    joinDate: '10 Agustus 2026',
-    lastPasswordChange: '11 Oktober 2026',
-    assignedOutletId: 1,
-    assignedOutletName: 'Outlet Pusat - Sudirman',
-    activeSessions: [
-      { id: 1, device: 'Chrome on macOS (Device Ini)', location: 'Jakarta, ID', ip: '180.244.12.89', current: true, time: 'Aktif Sekarang' },
-      { id: 2, device: 'Tablet POS Sunmi V2 Pro', location: 'Outlet Sudirman', ip: '192.168.1.104', current: false, time: 'Kemarin, 21:30' }
-    ],
-    permissions: [
-      'pos:transact',
-      'pos:shift_open_close',
-      'inventory:view',
-      'inventory:adjust',
-      'reports:view_all',
-      'products:crud',
-      'promotions:manage',
-      'tenant:manage_subscription'
-    ]
-  })
+  // Current active user (null until authenticated)
+  const user = ref(null)
+  const authInitialized = ref(false)
+  let initPromise = null
 
   // Active Tenant Context (Derived from domain/auth as per PRD Section 5 & 6)
   const tenant = ref({
@@ -53,14 +29,14 @@ export const useAuthStore = defineStore('auth', () => {
   const activeShift = ref({
     id: 402,
     outletId: 1,
-    cashierName: 'Ahmad Najib',
+    cashierName: '',
     openedAt: '2026-10-25 08:00',
     startingCash: 250000,
     status: 'open'
   })
 
-  // Demo Accounts for seamless developer & reviewer quick testing
-  const demoAccounts = [
+  // Offline seeded fallback accounts (strictly verified by email & password when backend is offline)
+  const localAccounts = [
     {
       role: 'Owner & Admin',
       roleCode: 'owner',
@@ -70,8 +46,7 @@ export const useAuthStore = defineStore('auth', () => {
       phone: '0812-3456-7890',
       address: 'Jl. Jenderal Sudirman No. 45, Jakarta Selatan',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces',
-      assignedOutletName: 'Outlet Pusat - Sudirman',
-      description: 'Akses penuh seluruh cabang, laporan keuangan, dan langganan SaaS.'
+      assignedOutletName: 'Outlet Pusat - Sudirman'
     },
     {
       role: 'Kasir Operasional',
@@ -82,8 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
       phone: '0857-9988-1122',
       address: 'Jl. Tebet Raya No. 12, Tebet, Jakarta Selatan',
       avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=160&h=160&fit=crop&crop=faces',
-      assignedOutletName: 'Cabang Tebet',
-      description: 'Akses cepat kasir (POS), buka/tutup shift, dan cetak struk.'
+      assignedOutletName: 'Cabang Tebet'
     },
     {
       role: 'Superadmin SaaS Owner',
@@ -94,12 +68,48 @@ export const useAuthStore = defineStore('auth', () => {
       phone: '0811-2233-4455',
       address: 'Cyber 2 Tower, Kuningan, Jakarta Selatan',
       avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&h=160&fit=crop&crop=faces',
-      assignedOutletName: 'Konsol Superadmin Cloud',
-      description: 'Pengendali seluruh tenant, katalog paket harga, dan infrastruktur domain.'
+      assignedOutletName: 'Konsol Superadmin Cloud'
     }
   ]
 
   const isAuthenticated = computed(() => !!user.value)
+
+  const mapBackendUser = (beUser) => {
+    const rCode = beUser.tenant_id ? (beUser.role?.code || 'owner') : 'superadmin'
+
+    user.value = {
+      id: beUser.id,
+      name: beUser.name,
+      email: beUser.email,
+      role: beUser.role?.name || (beUser.tenant_id ? 'Owner & Tenant Admin' : 'Superadmin SaaS Owner'),
+      roleCode: rCode,
+      phone: beUser.phone || '-',
+      address: beUser.address || 'Indonesia',
+      avatar: beUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces',
+      joinDate: beUser.created_at || '10 Agustus 2026',
+      lastPasswordChange: 'Baru saja',
+      assignedOutletId: beUser.outlets?.[0]?.id || 1,
+      assignedOutletName: beUser.outlets?.[0]?.name || 'Outlet Utama',
+      activeSessions: [
+        { id: 1, device: 'Browser Saat Ini', location: 'Indonesia', ip: '127.0.0.1', current: true, time: 'Aktif Sekarang' }
+      ],
+      permissions: beUser.permissions || ['all']
+    }
+
+    if (beUser.tenant) {
+      tenant.value = {
+        id: beUser.tenant.id,
+        name: beUser.tenant.name,
+        slug: beUser.tenant.slug,
+        subdomain: `${beUser.tenant.slug}.abdipos.com`,
+        customDomain: null,
+        plan: 'Business Pro',
+        status: beUser.tenant.status || 'active',
+        currency: beUser.tenant.currency || 'IDR',
+        currencySymbol: 'Rp'
+      }
+    }
+  }
 
   const hasPermission = (permission) => {
     if (!user.value) return false
@@ -107,108 +117,68 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value.permissions?.includes(permission) || false
   }
 
-  // Action: Login (with backend integration + seamless demo fallback)
+  // Action: Login (with backend integration + strict credential-checked offline fallback)
   const login = async (email, password, remember = false) => {
-    // 1. Try real backend login if available
+    const normalizedEmail = (email || '').trim().toLowerCase()
+
+    // 1. Try real backend login
     try {
       const res = await authService.login({
-        email,
+        email: normalizedEmail,
         password,
         device_name: 'pos-web'
-      })
+      }, remember)
 
       if (res?.data?.user) {
-        const beUser = res.data.user
-        const rCode = beUser.tenant_id ? (beUser.role?.code || 'owner') : 'superadmin'
-
-        user.value = {
-          id: beUser.id,
-          name: beUser.name,
-          email: beUser.email,
-          role: beUser.role?.name || (beUser.tenant_id ? 'Owner & Tenant Admin' : 'Superadmin SaaS Owner'),
-          roleCode: rCode,
-          phone: beUser.phone || '0812-3456-7890',
-          address: beUser.address || 'Indonesia',
-          avatar: beUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces',
-          joinDate: beUser.created_at || '10 Agustus 2026',
-          lastPasswordChange: 'Baru saja',
-          assignedOutletId: beUser.outlets?.[0]?.id || 1,
-          assignedOutletName: beUser.outlets?.[0]?.name || 'Outlet Utama',
-          activeSessions: [
-            { id: 1, device: 'Browser Saat Ini', location: 'Jakarta, ID', ip: '127.0.0.1', current: true, time: 'Aktif Sekarang' }
-          ],
-          permissions: beUser.permissions || ['all']
-        }
-
-        if (beUser.tenant) {
-          tenant.value = {
-            id: beUser.tenant.id,
-            name: beUser.tenant.name,
-            slug: beUser.tenant.slug,
-            subdomain: `${beUser.tenant.slug}.abdipos.com`,
-            customDomain: null,
-            plan: 'Business Pro',
-            status: beUser.tenant.status || 'active',
-            currency: beUser.tenant.currency || 'IDR',
-            currencySymbol: 'Rp'
-          }
-        }
-
+        mapBackendUser(res.data.user)
+        authInitialized.value = true
         toast.success(`Selamat datang kembali, ${user.value.name}!`, 'Login Berhasil')
         return user.value
       }
     } catch (err) {
-      if (err.status === 422 || err.status === 401) {
+      const isOfflineOrProxyError =
+        err.status === 0 ||
+        err.status === 502 ||
+        err.status === 503 ||
+        err.status === 504 ||
+        (err.status === 500 && !err.raw?.exception && !err.raw?.message)
+
+      if (!isOfflineOrProxyError) {
         throw new Error(err.getFirstError ? err.getFirstError() : (err.message || 'Email atau kata sandi salah.'))
       }
-      console.warn('Backend server offline, checking offline fallback:', err.message)
+      console.warn('Backend server offline, checking local credential fallback:', err.message)
     }
 
-    // 2. Demo accounts fallback for instant developer/offline testing
-    const matched = demoAccounts.find(acc => acc.email.toLowerCase() === email.toLowerCase())
+    // 2. Strict credential verification when backend is offline
+    const matched = localAccounts.find(
+      acc => acc.email.toLowerCase() === normalizedEmail && acc.password === password
+    )
 
-    if (matched) {
-      user.value = {
-        id: matched.roleCode === 'owner' ? 1 : matched.roleCode === 'cashier' ? 2 : 99,
-        name: matched.name,
-        email: matched.email,
-        role: matched.role,
-        roleCode: matched.roleCode,
-        phone: matched.phone,
-        address: matched.address,
-        avatar: matched.avatar,
-        joinDate: '10 Agustus 2026',
-        lastPasswordChange: '11 Oktober 2026',
-        assignedOutletId: matched.roleCode === 'cashier' ? 2 : 1,
-        assignedOutletName: matched.assignedOutletName,
-        activeSessions: [
-          { id: 1, device: 'Browser Saat Ini', location: 'Jakarta, ID', ip: '180.244.12.89', current: true, time: 'Aktif Sekarang' }
-        ],
-        permissions: matched.roleCode === 'cashier' 
-          ? ['pos:transact', 'pos:shift_open_close']
-          : ['all']
-      }
-    } else {
-      // Fallback for custom credentials
-      user.value = {
-        id: Date.now(),
-        name: email.split('@')[0].replace(/[._-]/g, ' ').toUpperCase(),
-        email: email,
-        role: 'Staf Operasional',
-        roleCode: 'cashier',
-        phone: '0812-0000-0000',
-        address: 'Indonesia',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=160&h=160&fit=crop&crop=faces',
-        joinDate: 'Hari ini',
-        lastPasswordChange: 'Baru saja',
-        assignedOutletId: 1,
-        assignedOutletName: 'Outlet Utama',
-        activeSessions: [
-          { id: 1, device: 'Browser Saat Ini', location: 'Jakarta, ID', ip: '127.0.0.1', current: true, time: 'Aktif Sekarang' }
-        ],
-        permissions: ['pos:transact']
-      }
+    if (!matched) {
+      throw new Error('Email atau kata sandi salah.')
     }
+
+    user.value = {
+      id: matched.roleCode === 'owner' ? 1 : matched.roleCode === 'cashier' ? 2 : 99,
+      name: matched.name,
+      email: matched.email,
+      role: matched.role,
+      roleCode: matched.roleCode,
+      phone: matched.phone,
+      address: matched.address,
+      avatar: matched.avatar,
+      joinDate: '10 Agustus 2026',
+      lastPasswordChange: '11 Oktober 2026',
+      assignedOutletId: matched.roleCode === 'cashier' ? 2 : 1,
+      assignedOutletName: matched.assignedOutletName,
+      activeSessions: [
+        { id: 1, device: 'Browser Saat Ini', location: 'Indonesia', ip: '127.0.0.1', current: true, time: 'Aktif Sekarang' }
+      ],
+      permissions: matched.roleCode === 'cashier'
+        ? ['pos:transact', 'pos:shift_open_close']
+        : ['all']
+    }
+    authInitialized.value = true
 
     toast.success(`Selamat datang kembali, ${user.value.name}!`, 'Login Berhasil')
     return user.value
@@ -218,12 +188,25 @@ export const useAuthStore = defineStore('auth', () => {
   const logout = async () => {
     const prevName = user.value?.name || 'Pengguna'
     try {
-      await authService.logout()
+      if (apiClient.getToken()) {
+        await authService.logout()
+      }
     } catch (e) {
       // Ignore network errors on logout
+    } finally {
+      apiClient.clearToken()
+      user.value = null
+      authInitialized.value = true
+      initPromise = null
     }
-    user.value = null
     toast.info(`Anda telah keluar dari akun ${prevName}.`, 'Sesi Berakhir')
+  }
+
+  const clearSession = () => {
+    apiClient.clearToken()
+    user.value = null
+    authInitialized.value = true
+    initPromise = null
   }
 
   // Action: Update Profile Data (CRUD Profile)
@@ -283,74 +266,56 @@ export const useAuthStore = defineStore('auth', () => {
     toast.info('Sesi login pada perangkat lain berhasil dihentikan.', 'Sesi Diputus')
   }
 
-  // Action: Initialize or restore session from backend
+  // Action: Initialize or restore session from backend (no auto-login)
   const initAuth = async () => {
-    const token = localStorage.getItem('abdi_pos_token')
-    if (token) {
+    if (authInitialized.value) {
+      return user.value
+    }
+    if (initPromise) {
+      return initPromise
+    }
+
+    initPromise = (async () => {
+      const token = apiClient.getToken()
+      if (!token) {
+        user.value = null
+        authInitialized.value = true
+        return null
+      }
+
       try {
         const res = await authService.me()
         if (res?.data) {
-          const beUser = res.data
-          const rCode = beUser.tenant_id ? (beUser.role?.code || 'owner') : 'superadmin'
-
-          user.value = {
-            id: beUser.id,
-            name: beUser.name,
-            email: beUser.email,
-            role: beUser.role?.name || (beUser.tenant_id ? 'Owner & Tenant Admin' : 'Superadmin SaaS Owner'),
-            roleCode: rCode,
-            phone: beUser.phone || '0812-3456-7890',
-            address: beUser.address || 'Indonesia',
-            avatar: beUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop&crop=faces',
-            joinDate: beUser.created_at || '10 Agustus 2026',
-            lastPasswordChange: 'Baru saja',
-            assignedOutletId: beUser.outlets?.[0]?.id || 1,
-            assignedOutletName: beUser.outlets?.[0]?.name || 'Outlet Utama',
-            activeSessions: [
-              { id: 1, device: 'Browser Saat Ini', location: 'Jakarta, ID', ip: '127.0.0.1', current: true, time: 'Aktif Sekarang' }
-            ],
-            permissions: beUser.permissions || ['all']
-          }
-
-          if (beUser.tenant) {
-            tenant.value = {
-              id: beUser.tenant.id,
-              name: beUser.tenant.name,
-              slug: beUser.tenant.slug,
-              subdomain: `${beUser.tenant.slug}.abdipos.com`,
-              customDomain: null,
-              plan: 'Business Pro',
-              status: beUser.tenant.status || 'active',
-              currency: beUser.tenant.currency || 'IDR',
-              currencySymbol: 'Rp'
-            }
-          }
+          mapBackendUser(res.data)
           return user.value
         }
+        apiClient.clearToken()
+        user.value = null
       } catch (err) {
-        console.warn('Existing token invalid or expired, refreshing session.')
-        localStorage.removeItem('abdi_pos_token')
+        console.warn('Token sesi tidak valid atau sudah berakhir.')
+        apiClient.clearToken()
+        user.value = null
+      } finally {
+        authInitialized.value = true
+        initPromise = null
       }
-    }
+      return user.value
+    })()
 
-    // Connect automatically with demo credentials so DB endpoints work out-of-the-box
-    try {
-      return await login('najib@martabaknusantara.com', 'password123')
-    } catch (e) {
-      console.warn('Auto-login failed, using local offline fallback.')
-    }
+    return initPromise
   }
 
   return {
     user,
     tenant,
     activeShift,
-    demoAccounts,
+    authInitialized,
     isAuthenticated,
     hasPermission,
     initAuth,
     login,
     logout,
+    clearSession,
     updateProfile,
     changePassword,
     terminateSession
