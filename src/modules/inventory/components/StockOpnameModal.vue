@@ -149,20 +149,23 @@ const diffIcon = computed(() => {
   return 'alert-triangle'
 })
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
   if (!props.materialItem) return
 
   isSubmitting.value = true
-  setTimeout(() => {
-    isSubmitting.value = false
-    inventoryStore.adjustStock(
+  try {
+    await inventoryStore.adjustStock(
       props.materialItem.id,
       actualStock.value,
       `${reason.value}${notes.value ? ` - ${notes.value}` : ''}`
     )
     emit('update:modelValue', false)
     emit('success')
-  }, 400)
+  } catch (err) {
+    // Error handled by store toast
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 

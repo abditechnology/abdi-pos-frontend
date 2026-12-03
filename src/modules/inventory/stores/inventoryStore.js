@@ -8,107 +8,12 @@ export const useInventoryStore = defineStore('inventory', () => {
   const toast = useToast()
   const outletStore = useOutletStore()
 
-  const rawMaterials = ref([
-    {
-      id: 1,
-      name: 'Tepung Terigu Segitiga Biru Premium',
-      sku: 'RAW-TPG-01',
-      category: 'Bahan Utama',
-      stock: 45,
-      minStock: 20,
-      unit: 'Kg',
-      costPerUnit: 12500,
-      outletId: 1,
-      lastUpdated: '24 Okt 2026, 17:00'
-    },
-    {
-      id: 2,
-      name: 'Telur Ayam Negeri Fresh',
-      sku: 'RAW-TLR-02',
-      category: 'Bahan Utama',
-      stock: 120,
-      minStock: 50,
-      unit: 'Butir',
-      costPerUnit: 2200,
-      outletId: 1,
-      lastUpdated: '25 Okt 2026, 06:30'
-    },
-    {
-      id: 3,
-      name: 'Telur Bebek Organik',
-      sku: 'RAW-TBB-03',
-      category: 'Bahan Utama',
-      stock: 18,
-      minStock: 25,
-      unit: 'Butir',
-      costPerUnit: 3500,
-      outletId: 1,
-      lastUpdated: '24 Okt 2026, 14:00'
-    },
-    {
-      id: 4,
-      name: 'Mentega Wijsman Kaleng Asli',
-      sku: 'RAW-MTG-04',
-      category: 'Topping & Lemak',
-      stock: 8,
-      minStock: 10,
-      unit: 'Kaleng',
-      costPerUnit: 98000,
-      outletId: 1,
-      lastUpdated: '23 Okt 2026, 20:15'
-    },
-    {
-      id: 5,
-      name: 'Keju Cheddar Blok Meg',
-      sku: 'RAW-KJU-05',
-      category: 'Topping & Lemak',
-      stock: 14,
-      minStock: 10,
-      unit: 'Balok 2kg',
-      costPerUnit: 115000,
-      outletId: 1,
-      lastUpdated: '25 Okt 2026, 08:00'
-    },
-    {
-      id: 6,
-      name: 'Susu Kental Manis Carnation',
-      sku: 'RAW-SKM-06',
-      category: 'Bahan Penunjang',
-      stock: 36,
-      minStock: 15,
-      unit: 'Kaleng',
-      costPerUnit: 13000,
-      outletId: 1,
-      lastUpdated: '24 Okt 2026, 11:30'
-    },
-    {
-      id: 7,
-      name: 'Daging Sapi Giling Cincang',
-      sku: 'RAW-DGG-07',
-      category: 'Bahan Isian',
-      stock: 9,
-      minStock: 15,
-      unit: 'Kg',
-      costPerUnit: 110000,
-      outletId: 1,
-      lastUpdated: '25 Okt 2026, 07:45'
-    },
-    {
-      id: 8,
-      name: 'Daun Bawang Iris Segar',
-      sku: 'RAW-DBW-08',
-      category: 'Bahan Isian',
-      stock: 6,
-      minStock: 8,
-      unit: 'Kg',
-      costPerUnit: 16000,
-      outletId: 1,
-      lastUpdated: '25 Okt 2026, 07:45'
-    }
-  ])
+  const rawMaterials = ref([])
+  const isLoading = ref(false)
 
   // Getters scoped to current outlet or all
   const scopedMaterials = computed(() => {
+    if (!outletStore.currentOutletId) return rawMaterials.value
     return rawMaterials.value.filter(m => m.outletId === outletStore.currentOutletId || !m.outletId)
   })
 
@@ -120,102 +25,152 @@ export const useInventoryStore = defineStore('inventory', () => {
     return scopedMaterials.value.filter(m => m.stock <= m.minStock).length
   })
 
+  // Format date helper
+  const formatDate = (dateStr) => {
+    if (!dateStr) return 'Baru saja'
+    try {
+      const d = new Date(dateStr)
+      return d.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    } catch {
+      return dateStr
+    }
+  }
+
   // Actions
   const fetchStock = async (params = {}) => {
+    isLoading.value = true
     try {
-      const res = await inventoryService.getStock(params)
-      if (res?.data && Array.isArray(res.data)) {
-        rawMaterials.value = res.data.map(m => ({
+      const queryParams = { per_page: 100, ...params }
+      if (outletStore.currentOutletId) {
+        queryParams.outlet_id = outletStore.currentOutletId
+      }
+
+      const res = await inventoryService.getStock(queryParams)
+      const list = res?.data || (Array.isArray(res) ? res : [])
+
+      if (Array.isArray(list)) {
+        rawMaterials.value = list.map(m => ({
           id: m.id,
-          name: m.product?.name || m.name,
-          sku: m.product?.sku || m.sku,
-          category: m.category || 'Bahan Utama',
-          stock: Number(m.quantity || m.stock) || 0,
-          minStock: Number(m.min_stock || m.minStock) || 10,
-          unit: m.unit || 'Kg',
-          costPerUnit: Number(m.cost_per_unit || m.costPerUnit) || 0,
+          productId: m.product_id || m.product?.id || m.id,
+          name: m.name || m.product?.name || 'Tanpa Nama',
+          sku: m.sku || m.product?.sku || '-',
+          category: m.category || m.product?.category || 'Bahan Utama',
+          categoryId: m.category_id || m.product?.category_id || null,
+          stock: Number(m.stock ?? m.quantity ?? 0),
+          minStock: Number(m.min_stock ?? m.min_quantity ?? 10),
+          unit: m.unit || m.product?.unit || 'Kg',
+          costPerUnit: Number(m.cost_per_unit ?? m.product?.cost_per_unit ?? 0),
           outletId: m.outlet_id || outletStore.currentOutletId,
-          lastUpdated: 'Sinkronisasi Backend'
+          lastUpdated: formatDate(m.updated_at)
         }))
       }
     } catch (e) {
-      console.warn('Backend fetchStock offline, using local inventory data.')
+      console.error('Gagal mengambil data inventaris dari backend:', e)
+      toast.error('Gagal menyinkronkan data stok dari database server.', 'Koneksi Server')
+    } finally {
+      isLoading.value = false
     }
     return rawMaterials.value
   }
 
+  const createMaterial = async (data) => {
+    try {
+      const payload = {
+        name: data.name,
+        sku: data.sku || undefined,
+        category: data.category || 'Bahan Utama',
+        stock: Number(data.stock) || 0,
+        min_stock: Number(data.minStock) || 10,
+        unit: data.unit || 'Kg',
+        cost_per_unit: Number(data.costPerUnit) || 0,
+        outlet_id: data.outletId || outletStore.currentOutletId || 1,
+      }
+
+      const res = await inventoryService.createMaterial(payload)
+      const createdItem = res?.data || res
+
+      await fetchStock()
+      toast.success(`Bahan baku "${data.name}" berhasil didaftarkan ke database!`, 'Bahan Baru Dibuat')
+      return createdItem
+    } catch (e) {
+      console.error('Error createMaterial:', e)
+      toast.error(e.response?.data?.message || e.message || 'Gagal menyimpan bahan baru ke database.', 'Gagal Menyimpan')
+      throw e
+    }
+  }
+
+  const updateMaterial = async (id, data) => {
+    try {
+      const payload = {
+        name: data.name,
+        sku: data.sku || undefined,
+        category: data.category || 'Bahan Utama',
+        stock: Number(data.stock) || 0,
+        min_stock: Number(data.minStock) || 0,
+        unit: data.unit || 'Kg',
+        cost_per_unit: Number(data.costPerUnit) || 0,
+        outlet_id: data.outletId || outletStore.currentOutletId || 1,
+      }
+
+      const res = await inventoryService.updateMaterial(id, payload)
+      await fetchStock()
+      toast.success(`Data bahan baku "${data.name}" berhasil diperbarui di database.`, 'Bahan Diperbarui')
+      return res?.data || res
+    } catch (e) {
+      console.error('Error updateMaterial:', e)
+      toast.error(e.response?.data?.message || e.message || 'Gagal memperbarui bahan baku di database.', 'Gagal Memperbarui')
+      throw e
+    }
+  }
+
+  const deleteMaterial = async (id) => {
+    try {
+      await inventoryService.deleteMaterial(id)
+      await fetchStock()
+      toast.info('Bahan baku telah dihapus dari database inventaris.', 'Bahan Dihapus')
+      return true
+    } catch (e) {
+      console.error('Error deleteMaterial:', e)
+      toast.error(e.response?.data?.message || e.message || 'Gagal menghapus bahan dari database.', 'Gagal Menghapus')
+      throw e
+    }
+  }
+
   const adjustStock = async (itemId, actualStock, reason = 'Opname Rutin') => {
     try {
+      const item = rawMaterials.value.find(m => m.id === itemId)
+      const productId = item?.productId || itemId
+
       await inventoryService.opnameStock({
-        outlet_id: outletStore.currentOutletId || 1,
-        product_id: Number(itemId),
+        outlet_id: item?.outletId || outletStore.currentOutletId || 1,
+        product_id: Number(productId),
         quantity: Number(actualStock),
         notes: reason
       })
-    } catch (e) {
-      console.warn('Backend opnameStock offline, adjusted locally:', e.message)
-    }
 
-    const item = rawMaterials.value.find(m => m.id === itemId)
-    if (item) {
-      const diff = Number(actualStock) - item.stock
-      item.stock = Number(actualStock)
-      item.lastUpdated = 'Baru saja'
+      await fetchStock()
 
+      const diff = item ? Number(actualStock) - item.stock : 0
       const diffText = diff > 0 ? `+${diff}` : `${diff}`
+      const unit = item?.unit || 'Unit'
+      const itemName = item?.name || 'Bahan'
+
       toast.success(
-        `Penyesuaian stok "${item.name}" berhasil disimpan (${diffText} ${item.unit}). Alasan: ${reason}`,
+        `Penyesuaian stok "${itemName}" berhasil disimpan (${diffText} ${unit}). Alasan: ${reason}`,
         'Stock Opname Disimpan'
       )
       return true
+    } catch (e) {
+      console.error('Error adjustStock:', e)
+      toast.error(e.response?.data?.message || e.message || 'Gagal menyimpan penyesuaian stok ke database.', 'Gagal Opname')
+      throw e
     }
-    return false
-  }
-
-  const createMaterial = (data) => {
-    const newId = rawMaterials.value.length ? Math.max(...rawMaterials.value.map(m => m.id)) + 1 : 1
-    const newMaterial = {
-      id: newId,
-      name: data.name,
-      sku: data.sku || `RAW-${Date.now().toString().slice(-4)}`,
-      category: data.category || 'Bahan Utama',
-      stock: Number(data.stock) || 0,
-      minStock: Number(data.minStock) || 10,
-      unit: data.unit || 'Kg',
-      costPerUnit: Number(data.costPerUnit) || 0,
-      outletId: outletStore.currentOutletId,
-      lastUpdated: 'Baru saja'
-    }
-    rawMaterials.value.unshift(newMaterial)
-    toast.success(`Bahan baku "${newMaterial.name}" berhasil didaftarkan!`, 'Bahan Baru Dibuat')
-    return newMaterial
-  }
-
-  const updateMaterial = (id, data) => {
-    const index = rawMaterials.value.findIndex(m => m.id === id)
-    if (index !== -1) {
-      rawMaterials.value[index] = {
-        ...rawMaterials.value[index],
-        ...data,
-        stock: Number(data.stock) || 0,
-        minStock: Number(data.minStock) || 0,
-        costPerUnit: Number(data.costPerUnit) || 0,
-        lastUpdated: 'Baru saja'
-      }
-      toast.success(`Data bahan baku "${rawMaterials.value[index].name}" diperbarui.`, 'Bahan Diperbarui')
-      return true
-    }
-    return false
-  }
-
-  const deleteMaterial = (id) => {
-    const index = rawMaterials.value.findIndex(m => m.id === id)
-    if (index !== -1) {
-      const deleted = rawMaterials.value.splice(index, 1)[0]
-      toast.info(`Bahan "${deleted.name}" telah dihapus dari inventaris.`, 'Bahan Dihapus')
-      return true
-    }
-    return false
   }
 
   return {
@@ -223,6 +178,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     scopedMaterials,
     totalValue,
     lowStockCount,
+    isLoading,
     fetchStock,
     adjustStock,
     createMaterial,

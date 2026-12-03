@@ -172,23 +172,26 @@ watch(
   { immediate: true }
 )
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
   errors.value = {}
   if (!form.value.name.trim()) errors.value.name = 'Nama bahan baku wajib diisi'
 
   if (Object.keys(errors.value).length > 0) return
 
   isSubmitting.value = true
-  setTimeout(() => {
-    isSubmitting.value = false
+  try {
     if (isEdit.value) {
-      inventoryStore.updateMaterial(form.value.id, form.value)
+      await inventoryStore.updateMaterial(form.value.id, form.value)
     } else {
-      inventoryStore.createMaterial(form.value)
+      await inventoryStore.createMaterial(form.value)
     }
     emit('update:modelValue', false)
     emit('success')
-  }, 400)
+  } catch (err) {
+    // Error handled by store toast
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 

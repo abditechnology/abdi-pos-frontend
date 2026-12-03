@@ -287,11 +287,15 @@ const promptDelete = (item) => {
   isDeleteModalOpen.value = true
 }
 
-const confirmDelete = () => {
+const confirmDelete = async () => {
   if (materialToDelete.value) {
-    inventoryStore.deleteMaterial(materialToDelete.value.id)
-    isDeleteModalOpen.value = false
-    materialToDelete.value = null
+    try {
+      await inventoryStore.deleteMaterial(materialToDelete.value.id)
+      isDeleteModalOpen.value = false
+      materialToDelete.value = null
+    } catch {
+      // Handled by store toast
+    }
   }
 }
 </script>
