@@ -15,9 +15,11 @@ import PlatformProfilePage from '../modules/platform/pages/PlatformProfilePage.v
 import LoginPage from '../modules/auth/pages/LoginPage.vue'
 import ProfilePage from '../modules/auth/pages/ProfilePage.vue'
 
-// Mode transition & Auth stores
+// Mode transition, Auth, Toast & Access Control
 import { useModeTransitionStore } from '../shared/stores/modeTransitionStore'
 import { useAuthStore } from '../shared/stores/authStore'
+import { useToast } from '../shared/composables/useToast'
+import { canAccessRoles, getAccessDeniedMessage } from '../shared/utils/accessControl'
 
 const getRoleHomePath = (user) => {
   if (user?.roleCode === 'superadmin') return '/platform/dashboard'
@@ -59,7 +61,10 @@ const router = createRouter({
           path: 'components-demo',
           name: 'components-demo',
           component: () => import('../modules/showcase/pages/ComponentShowcasePage.vue'),
-          meta: { title: 'Showcase Komponen UI' }
+          meta: {
+            title: 'Showcase Komponen UI',
+            allowedRoles: ['owner', 'tenant_admin', 'superadmin']
+          }
         },
         {
           path: 'transactions',
@@ -80,7 +85,8 @@ const router = createRouter({
             title: 'Arus Kas & Buku Kas',
             description: 'Kelola mutasi uang masuk, pengeluaran operasional toko, dan pantau laba rugi bulanan.',
             icon: 'dollar',
-            outletScoped: true
+            outletScoped: true,
+            allowedRoles: ['owner', 'tenant_admin', 'manager']
           }
         },
         {
@@ -111,7 +117,8 @@ const router = createRouter({
           meta: {
             title: 'Master Produk & Menu',
             description: 'Kelola item menu, SKU, harga jual, dan konfigurasi bahan.',
-            icon: 'package'
+            icon: 'package',
+            allowedRoles: ['owner', 'tenant_admin', 'manager']
           }
         },
         {
@@ -121,7 +128,8 @@ const router = createRouter({
           meta: {
             title: 'Kategori Produk',
             description: 'Pengelompokan menu seperti Terang Bulan, Martabak, Minuman.',
-            icon: 'tag'
+            icon: 'tag',
+            allowedRoles: ['owner', 'tenant_admin', 'manager']
           }
         },
         {
@@ -132,7 +140,8 @@ const router = createRouter({
             title: 'Stok & Inventaris Cabang',
             description: 'Pantau mutasi bahan baku dan sisa persediaan di outlet terpilih.',
             icon: 'boxes',
-            outletScoped: true
+            outletScoped: true,
+            allowedRoles: ['owner', 'tenant_admin', 'manager', 'supervisor']
           }
         },
         {
@@ -152,7 +161,8 @@ const router = createRouter({
           meta: {
             title: 'Diskon & Bundling Promosi',
             description: 'Atur paket bundling hemat, tebus murah, dan voucher potongan harga.',
-            icon: 'gift'
+            icon: 'gift',
+            allowedRoles: ['owner', 'tenant_admin', 'manager']
           }
         },
         {
@@ -163,7 +173,8 @@ const router = createRouter({
             title: 'Laporan Penjualan & Analitik',
             description: 'Laporan laba kotor, item terlaris, metode bayar, dan performa cabang.',
             icon: 'chart',
-            outletScoped: true
+            outletScoped: true,
+            allowedRoles: ['owner', 'tenant_admin', 'manager', 'supervisor']
           }
         },
         {
@@ -173,7 +184,8 @@ const router = createRouter({
           meta: {
             title: 'Kelola Cabang / Outlet',
             description: 'Daftar cabang operasional bisnis di bawah naungan tenant Anda.',
-            icon: 'store'
+            icon: 'store',
+            allowedRoles: ['owner', 'tenant_admin', 'manager']
           }
         },
         {
@@ -183,7 +195,8 @@ const router = createRouter({
           meta: {
             title: 'Staf & Hak Akses',
             description: 'Kelola akun kasir, supervisor cabang, dan izin akses fitur.',
-            icon: 'shield'
+            icon: 'shield',
+            allowedRoles: ['owner', 'tenant_admin']
           }
         },
         {
@@ -193,7 +206,8 @@ const router = createRouter({
           meta: {
             title: 'Pengaturan Bisnis Tenant',
             description: 'Profil bisnis, logo toko, format struk, dan opsi pajak default.',
-            icon: 'settings'
+            icon: 'settings',
+            allowedRoles: ['owner', 'tenant_admin']
           }
         },
         {
@@ -203,7 +217,8 @@ const router = createRouter({
           meta: {
             title: 'Domain & Subdomain SaaS',
             description: 'Kelola subdomain bawaan (.abdipos.com) atau pasang custom domain (.com/.id).',
-            icon: 'globe'
+            icon: 'globe',
+            allowedRoles: ['owner', 'tenant_admin']
           }
         },
         {
@@ -213,7 +228,8 @@ const router = createRouter({
           meta: {
             title: 'Plugin & Ekstensi Modular',
             description: 'Koleksi plugin modular tambahan (add-on) untuk operasional salon, spa, laundry, dan retail.',
-            icon: 'sparkles'
+            icon: 'sparkles',
+            allowedRoles: ['owner', 'tenant_admin']
           }
         },
         {
@@ -223,7 +239,8 @@ const router = createRouter({
           meta: {
             title: 'Paket Langganan SaaS',
             description: 'Informasi paket Pro Plan, batasan cabang aktif, dan tagihan.',
-            icon: 'credit-card'
+            icon: 'credit-card',
+            allowedRoles: ['owner', 'tenant_admin']
           }
         }
       ]
@@ -310,12 +327,17 @@ const router = createRouter({
 // Navigation Guard for Auth, Role Access, and Smooth Mode Transitions
 router.beforeEach(async (to, from) => {
   const authStore = useAuthStore()
+  const toast = useToast()
   await authStore.initAuth()
 
   const requiresAuth = to.matched.some(record => record.meta?.requiresAuth)
   const requiresSuperadmin = to.matched.some(record => record.meta?.requiresSuperadmin)
+  const allowedRoles = [...to.matched].reverse().find(record => Array.isArray(record.meta?.allowedRoles))?.meta?.allowedRoles
 
   if (requiresAuth && !authStore.isAuthenticated) {
+    if (to.fullPath && to.fullPath !== '/') {
+      toast.info('Silakan masuk terlebih dahulu untuk mengakses halaman tersebut.', 'Perlu Login')
+    }
     return {
       name: 'login',
       query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : undefined
@@ -326,7 +348,27 @@ router.beforeEach(async (to, from) => {
     return getRoleHomePath(authStore.user)
   }
 
-  if (requiresSuperadmin && authStore.user?.roleCode !== 'superadmin' && !authStore.user?.isImpersonating) {
+  if (requiresSuperadmin && !canAccessRoles(authStore.user, [], { requiresSuperadmin: true })) {
+    toast.warning(
+      getAccessDeniedMessage({
+        title: to.meta?.title || 'Konsol Superadmin',
+        requiresSuperadmin: true,
+        currentRoleCode: authStore.user?.roleCode
+      }),
+      'Akses Menu Dibatasi'
+    )
+    return getRoleHomePath(authStore.user)
+  }
+
+  if (allowedRoles && !canAccessRoles(authStore.user, allowedRoles)) {
+    toast.warning(
+      getAccessDeniedMessage({
+        title: to.meta?.title || 'Halaman ini',
+        allowedRoles,
+        currentRoleCode: authStore.user?.roleCode
+      }),
+      'Akses Menu Dibatasi'
+    )
     return getRoleHomePath(authStore.user)
   }
 

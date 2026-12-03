@@ -140,7 +140,7 @@ class ApiClient {
 
       // Check HTTP error status
       if (!response.ok) {
-        const message = json.message || `Request gagal dengan kode status ${response.status}`
+        let message = json.message || `Request gagal dengan kode status ${response.status}`
         const errors = json.errors || {}
 
         // Special handling for 401 Unauthenticated
@@ -148,6 +148,20 @@ class ApiClient {
           this.clearToken()
           if (typeof window !== 'undefined' && !endpoint.includes('/auth/login')) {
             window.dispatchEvent(new CustomEvent('abdi:unauthorized'))
+          }
+        }
+
+        // Special handling for 403 Forbidden / 402 Plan Restricted
+        if (response.status === 403) {
+          if (!json.message || json.message === 'This action is unauthorized.') {
+            message = 'Anda tidak memiliki hak akses untuk membuka menu atau melakukan tindakan ini.'
+          }
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('abdi:forbidden', { detail: { message, title: 'Akses Dibatasi' } }))
+          }
+        } else if (response.status === 402) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('abdi:forbidden', { detail: { message, title: 'Fitur Paket Terbatas' } }))
           }
         }
 

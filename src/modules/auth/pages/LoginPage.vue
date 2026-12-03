@@ -182,6 +182,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../../shared/stores/authStore'
 import { useToast } from '../../../shared/composables/useToast'
+import { canAccessRoles } from '../../../shared/utils/accessControl'
 import BaseAlert from '../../../shared/components/ui/BaseAlert.vue'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
@@ -225,8 +226,10 @@ const resolvePostLoginTarget = (loggedUser) => {
   const isSafeRelativePath = requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//')
 
   if (isSafeRelativePath && requestedRedirect !== '/login') {
-    const isPlatformPath = requestedRedirect.startsWith('/platform')
-    if (!isPlatformPath || loggedUser?.roleCode === 'superadmin') {
+    const resolved = router.resolve(requestedRedirect)
+    const requiresSuperadmin = resolved.matched.some(record => record.meta?.requiresSuperadmin)
+    const allowedRoles = [...resolved.matched].reverse().find(record => Array.isArray(record.meta?.allowedRoles))?.meta?.allowedRoles
+    if (canAccessRoles(loggedUser, allowedRoles, { requiresSuperadmin })) {
       return requestedRedirect
     }
   }

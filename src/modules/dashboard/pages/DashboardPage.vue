@@ -207,6 +207,8 @@ import { storeToRefs } from 'pinia'
 import { useOutletStore } from '../../../shared/stores/outletStore'
 import { useTransactionStore } from '../../transactions/stores/transactionStore'
 import { useToast } from '../../../shared/composables/useToast'
+import { useAuthStore } from '../../../shared/stores/authStore'
+import { canAccessRoles, getAccessDeniedMessage } from '../../../shared/utils/accessControl'
 
 // Supporting UI Components
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
@@ -228,6 +230,7 @@ const outletStore = useOutletStore()
 const { currentOutlet } = storeToRefs(outletStore)
 const transactionStore = useTransactionStore()
 const toast = useToast()
+const authStore = useAuthStore()
 
 const isRefreshing = ref(false)
 
@@ -310,12 +313,36 @@ const handleQuickAction = (actionId) => {
   if (actionId === 'open-pos') {
     router.push('/pos')
   } else if (actionId === 'add-product') {
+    const allowedRoles = ['owner', 'tenant_admin', 'manager']
+    if (!canAccessRoles(authStore.user, allowedRoles)) {
+      toast.warning(
+        getAccessDeniedMessage({
+          title: 'Tambah Produk',
+          allowedRoles,
+          currentRoleCode: authStore.user?.roleCode
+        }),
+        'Akses Fitur Dibatasi'
+      )
+      return
+    }
     newProduct.value = { name: '', category: 'Terang Bulan', sku: '', price: '', cost: '' }
     productErrors.value = {}
     isAddProductModalOpen.value = true
   } else if (actionId === 'close-shift') {
     isCloseShiftModalOpen.value = true
   } else if (actionId === 'open-demo') {
+    const allowedRoles = ['owner', 'tenant_admin', 'superadmin']
+    if (!canAccessRoles(authStore.user, allowedRoles)) {
+      toast.warning(
+        getAccessDeniedMessage({
+          title: 'Demo Komponen UI',
+          allowedRoles,
+          currentRoleCode: authStore.user?.roleCode
+        }),
+        'Akses Fitur Dibatasi'
+      )
+      return
+    }
     router.push('/app/components-demo')
   }
 }

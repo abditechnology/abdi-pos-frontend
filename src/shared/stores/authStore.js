@@ -113,7 +113,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const hasPermission = (permission) => {
     if (!user.value) return false
-    if (user.value.roleCode === 'owner' || user.value.roleCode === 'superadmin') return true
+    if (['owner', 'tenant_admin', 'superadmin'].includes(user.value.roleCode)) return true
     return user.value.permissions?.includes(permission) || false
   }
 

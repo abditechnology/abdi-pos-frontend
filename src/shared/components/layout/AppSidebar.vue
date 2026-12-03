@@ -49,6 +49,7 @@
         <ul class="nav-list">
           <li v-for="item in group.items" :key="item.path" class="nav-item">
             <router-link
+              v-if="canAccessItem(item)"
               :to="item.path"
               :class="['nav-link', { 'is-active': isActive(item.path) }]"
               :title="uiStore.isSidebarCollapsed ? item.label : undefined"
@@ -73,6 +74,31 @@
               <!-- Active Highlight Bar -->
               <span v-if="isActive(item.path)" class="active-indicator" />
             </router-link>
+
+            <button
+              v-else
+              type="button"
+              class="nav-link is-restricted"
+              aria-disabled="true"
+              :title="getRestrictedTooltip(item)"
+              @click="handleRestrictedClick(item)"
+            >
+              <div class="nav-icon-container">
+                <AppIcon :name="item.icon" :size="18" />
+              </div>
+
+              <span v-if="!uiStore.isSidebarCollapsed" class="nav-label">
+                {{ item.label }}
+              </span>
+
+              <span
+                v-if="!uiStore.isSidebarCollapsed"
+                class="restricted-lock-badge"
+                aria-hidden="true"
+              >
+                <AppIcon name="lock" :size="13" />
+              </span>
+            </button>
           </li>
         </ul>
       </template>
@@ -106,11 +132,38 @@
 import { useRoute } from 'vue-router'
 import { useUiStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
+import { useToast } from '../../composables/useToast'
+import { canAccessRoles, getAccessDeniedMessage } from '../../utils/accessControl'
 import AppIcon from '../icons/AppIcon.vue'
 
 const uiStore = useUiStore()
 const authStore = useAuthStore()
+const toast = useToast()
 const route = useRoute()
+
+const canAccessItem = (item) => {
+  return canAccessRoles(authStore.user, item.allowedRoles)
+}
+
+const getRestrictedTooltip = (item) => {
+  return getAccessDeniedMessage({
+    title: item.label,
+    allowedRoles: item.allowedRoles,
+    currentRoleCode: authStore.user?.roleCode
+  })
+}
+
+const handleRestrictedClick = (item) => {
+  uiStore.isMobileSidebarOpen = false
+  toast.warning(
+    getAccessDeniedMessage({
+      title: item.label,
+      allowedRoles: item.allowedRoles,
+      currentRoleCode: authStore.user?.roleCode
+    }),
+    'Akses Menu Dibatasi'
+  )
+}
 
 const isActive = (path) => {
   if (path === '/app/dashboard' && route.path === '/app/dashboard') return true
@@ -125,14 +178,14 @@ const menuGroups = [
     items: [
       { label: 'Dashboard', path: '/app/dashboard', icon: 'dashboard' },
       { label: 'Point of Sale (POS)', path: '/pos', icon: 'pos', badge: 'Live', badgeType: 'success' },
-      { label: 'Komponen UI Showcase', path: '/app/components-demo', icon: 'sparkles', badge: 'Demo', badgeType: 'purple' }
+      { label: 'Komponen UI Showcase', path: '/app/components-demo', icon: 'sparkles', badge: 'Demo', badgeType: 'purple', allowedRoles: ['owner', 'tenant_admin', 'superadmin'] }
     ]
   },
   {
     title: 'OPERASIONAL',
     items: [
       { label: 'Riwayat Transaksi', path: '/app/transactions', icon: 'receipt' },
-      { label: 'Arus Kas & Biaya (Cashflow)', path: '/app/cashflow', icon: 'dollar', badge: 'Baru', badgeType: 'success' },
+      { label: 'Arus Kas & Biaya (Cashflow)', path: '/app/cashflow', icon: 'dollar', badge: 'Baru', badgeType: 'success', allowedRoles: ['owner', 'tenant_admin', 'manager'] },
       { label: 'Shift Kasir', path: '/app/shifts', icon: 'clock' },
       { label: 'Pesanan Self-Order', path: '/app/orders', icon: 'cart' }
     ]
@@ -140,34 +193,34 @@ const menuGroups = [
   {
     title: 'MASTER DATA',
     items: [
-      { label: 'Produk Menu', path: '/app/products', icon: 'package' },
-      { label: 'Kategori Produk', path: '/app/categories', icon: 'tag' },
-      { label: 'Stok & Inventaris', path: '/app/inventory', icon: 'boxes' },
+      { label: 'Produk Menu', path: '/app/products', icon: 'package', allowedRoles: ['owner', 'tenant_admin', 'manager'] },
+      { label: 'Kategori Produk', path: '/app/categories', icon: 'tag', allowedRoles: ['owner', 'tenant_admin', 'manager'] },
+      { label: 'Stok & Inventaris', path: '/app/inventory', icon: 'boxes', allowedRoles: ['owner', 'tenant_admin', 'manager', 'supervisor'] },
       { label: 'Pelanggan & Member', path: '/app/customers', icon: 'users' }
     ]
   },
   {
     title: 'PROMOSI & HARGA',
     items: [
-      { label: 'Diskon & Bundling', path: '/app/promotions', icon: 'gift', badge: 'Promo', badgeType: 'warning' }
+      { label: 'Diskon & Bundling', path: '/app/promotions', icon: 'gift', badge: 'Promo', badgeType: 'warning', allowedRoles: ['owner', 'tenant_admin', 'manager'] }
     ]
   },
   {
     title: 'BISNIS & ANALITIK',
     items: [
-      { label: 'Laporan Penjualan', path: '/app/reports', icon: 'chart' },
-      { label: 'Kelola Cabang / Outlet', path: '/app/outlets', icon: 'store' },
-      { label: 'Staf & Hak Akses', path: '/app/users', icon: 'shield' }
+      { label: 'Laporan Penjualan', path: '/app/reports', icon: 'chart', allowedRoles: ['owner', 'tenant_admin', 'manager', 'supervisor'] },
+      { label: 'Kelola Cabang / Outlet', path: '/app/outlets', icon: 'store', allowedRoles: ['owner', 'tenant_admin', 'manager'] },
+      { label: 'Staf & Hak Akses', path: '/app/users', icon: 'shield', allowedRoles: ['owner', 'tenant_admin'] }
     ]
   },
   {
     title: 'PENGATURAN',
     items: [
       { label: 'Profil Pengguna', path: '/app/profile', icon: 'user' },
-      { label: 'Pengaturan Bisnis', path: '/app/settings', icon: 'settings' },
-      { label: 'Domain & Subdomain', path: '/app/domains', icon: 'globe' },
-      { label: 'Plugin & Ekstensi', path: '/app/plugins', icon: 'sparkles', badge: 'Add-on', badgeType: 'purple' },
-      { label: 'Paket Langganan', path: '/app/subscription', icon: 'credit-card' }
+      { label: 'Pengaturan Bisnis', path: '/app/settings', icon: 'settings', allowedRoles: ['owner', 'tenant_admin'] },
+      { label: 'Domain & Subdomain', path: '/app/domains', icon: 'globe', allowedRoles: ['owner', 'tenant_admin'] },
+      { label: 'Plugin & Ekstensi', path: '/app/plugins', icon: 'sparkles', badge: 'Add-on', badgeType: 'purple', allowedRoles: ['owner', 'tenant_admin'] },
+      { label: 'Paket Langganan', path: '/app/subscription', icon: 'credit-card', allowedRoles: ['owner', 'tenant_admin'] }
     ]
   }
 ]
@@ -316,6 +369,28 @@ const menuGroups = [
 .nav-link:hover {
   background-color: rgba(255, 255, 255, 0.06);
   color: #ffffff;
+}
+
+.nav-link.is-restricted {
+  width: 100%;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.nav-link.is-restricted:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--slate-300);
+  opacity: 0.78;
+}
+
+.restricted-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--slate-400);
 }
 
 .nav-icon-container {
