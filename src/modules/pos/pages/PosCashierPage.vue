@@ -6,6 +6,7 @@
       <div class="catalog-top-bar base-card card-bordered">
         <div class="search-wrap">
           <BaseInput
+            ref="searchInputRef"
             v-model="searchQuery"
             placeholder="Cari menu, kode barcode, atau scan (F1)..."
             :clearable="true"
@@ -155,7 +156,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useToast } from '../../../shared/composables/useToast'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
@@ -167,12 +168,26 @@ import { useTransactionStore } from '../../transactions/stores/transactionStore'
 const toast = useToast()
 const productStore = useProductStore()
 const transactionStore = useTransactionStore()
+const searchInputRef = ref(null)
+
+const handlePosKeydown = (e) => {
+  if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.key === 'F1' || e.code === 'F1' || e.keyCode === 112) {
+    e.preventDefault()
+    searchInputRef.value?.focus()
+  }
+}
 
 onMounted(async () => {
+  window.addEventListener('keydown', handlePosKeydown)
   await Promise.all([
     productStore.fetchCategories(),
     productStore.fetchProducts()
   ])
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handlePosKeydown)
 })
 
 const searchQuery = ref('')

@@ -27,7 +27,12 @@
       <OutletSelector />
 
       <!-- Quick POS / Cashier Launch Button with Glowing Animation -->
-      <router-link to="/pos" class="pos-quick-btn">
+      <router-link
+        to="/pos"
+        class="pos-quick-btn"
+        aria-keyshortcuts="F2"
+        title="Buka POS (Tekan F2 atau Fn+F2 di Mac)"
+      >
         <div class="pos-btn-content">
           <AppIcon name="pos" :size="18" />
           <span class="pos-btn-label">Buka POS</span>
@@ -285,12 +290,26 @@ const handleClickOutside = (e) => {
   }
 }
 
+// Global keyboard shortcut: F2 (Fn+F2 on MacBook) to open POS
+const handleGlobalKeydown = (e) => {
+  if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+  const isF2 = e.key === 'F2' || e.code === 'F2' || e.keyCode === 113
+  if (isF2) {
+    e.preventDefault()
+    if (route.path !== '/pos') {
+      router.push('/pos')
+    }
+  }
+}
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  window.addEventListener('keydown', handleGlobalKeydown)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
+  window.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>
 
