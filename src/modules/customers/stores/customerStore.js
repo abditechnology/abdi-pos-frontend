@@ -93,18 +93,30 @@ export const useCustomerStore = defineStore('customers', () => {
       points: Number(data.points) || 0
     }
 
+    let updated = null
     try {
-      await customerService.updateCustomer(id, payload)
+      const res = await customerService.updateCustomer(id, payload)
+      if (res?.data) {
+        updated = res.data
+      }
     } catch (e) {
       console.warn('Backend updateCustomer offline, updated locally.')
     }
 
     const idx = customers.value.findIndex(c => c.id === id)
     if (idx !== -1) {
+      const referrerId = updated?.referred_by_customer_id ?? data.referred_by_customer_id ?? null
+      const matchedReferrer = referrerId
+        ? customers.value.find(c => Number(c.id) === Number(referrerId))
+        : null
+
       customers.value[idx] = {
         ...customers.value[idx],
         ...data,
-        tier: calculateTier(Number(data.points) || 0)
+        referred_by_customer_id: referrerId,
+        referred_by_code: updated?.referred_by_code ?? matchedReferrer?.referralCode ?? '',
+        referralCode: updated?.referral_code ?? customers.value[idx].referralCode,
+        tier: calculateTier(Number(updated?.points ?? data.points) || 0)
       }
       return customers.value[idx]
     }

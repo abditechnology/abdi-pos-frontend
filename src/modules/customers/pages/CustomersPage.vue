@@ -88,11 +88,11 @@
         </div> -->
       </div>
 
-      <div class="overflow-x-auto">
+      <div tabindex="0" role="region" aria-label="Daftar Pelanggan dan Member" class="table-wrapper">
         <table class="data-table">
           <thead>
             <tr>
-              <th class="text-center w-12">No.</th>
+              <th class="text-center col-no">No.</th>
               <th>Pelanggan</th>
               <th>Kode Referal</th>
               <th>Kontak</th>
@@ -106,59 +106,60 @@
           <tbody>
             <tr v-if="filteredCustomers.length === 0">
               <td colspan="9" class="empty-state">
-                <AppIcon name="users" :size="36" class="text-slate-300 mx-auto mb-2" />
-                <p class="font-medium text-slate-600">Tidak ada pelanggan ditemukan.</p>
+                <AppIcon name="users" :size="36" class="empty-icon" />
+                <p class="empty-title">Tidak ada pelanggan ditemukan.</p>
               </td>
             </tr>
 
             <tr
               v-for="(c, index) in filteredCustomers"
               :key="c.id"
-              class="hover:bg-slate-50 transition-colors"
+              class="table-row"
             >
-              <td class="text-center font-medium text-slate-500">{{ index + 1 }}</td>
+              <td class="text-center row-number">{{ index + 1 }}</td>
               <td>
-                <div class="flex items-center gap-3">
+                <div class="customer-cell">
                   <div class="avatar-circle">
                     {{ c.name.charAt(0).toUpperCase() }}
                   </div>
-                  <div>
-                    <span class="font-bold text-slate-800 block">{{ c.name }}</span>
+                  <div class="customer-meta">
+                    <span class="customer-name">{{ c.name }}</span>
                   </div>
                 </div>
               </td>
               <td>
-                <span class="text-xs font-mono font-bold text-blue-600 block">{{ c.referralCode }}</span>
-                <span v-if="c.referred_by_code" class="text-[11px] text-slate-400 block">Diajak: {{ c.referred_by_code }}</span>
-              </td>
-              <td>
-                <div class="flex flex-col text-xs">
-                  <span class="font-medium text-slate-700">{{ c.phone }}</span>
-                  <span class="text-slate-400">{{ c.email || '-' }}</span>
+                <div class="referral-cell">
+                  <span v-if="c.referralCode" class="referral-code-pill">
+                    {{ c.referralCode }}
+                  </span>
+                  <span v-else class="referral-empty">-</span>
+
+                  <div v-if="c.referred_by_code || c.referred_by_customer_id" class="referrer-meta">
+                    <span class="referrer-label">Diajak:</span>
+                    <span class="referrer-code">{{ c.referred_by_code || `#${c.referred_by_customer_id}` }}</span>
+                  </div>
                 </div>
               </td>
-              <!-- <td class="text-center">
-                <span
-                  class="tier-badge"
-                  :class="`tier-${c.tier.toLowerCase()}`"
-                >
-                  {{ c.tier }}
-                </span>
-              </td> -->
-              <td class="text-right font-mono font-bold text-amber-600">
+              <td>
+                <div class="contact-cell">
+                  <span class="contact-phone">{{ c.phone }}</span>
+                  <span class="contact-email">{{ c.email || '-' }}</span>
+                </div>
+              </td>
+              <td class="text-right points-cell">
                 {{ c.points }} pts
               </td>
-              <td class="text-right font-mono font-bold text-slate-800">
+              <td class="text-right spent-cell">
                 {{ formatRp(c.totalSpent) }}
               </td>
-              <td class="text-center font-medium text-xs">
+              <td class="text-center visits-cell">
                 {{ c.totalVisits }}x
               </td>
-              <td class="text-xs text-slate-500 whitespace-nowrap">
+              <td class="last-visit-cell">
                 {{ c.lastVisit }}
               </td>
               <td class="text-center">
-                <div class="flex items-center justify-center gap-1">
+                <div class="action-buttons">
                   <BaseButton variant="secondary" size="sm" @click="openEditModal(c)">
                     <AppIcon name="edit" :size="14" />
                   </BaseButton>
@@ -209,7 +210,7 @@ const toast = useToast()
 const customerStore = useCustomerStore()
 
 onMounted(() => {
-  customerStore.fetchCustomers()
+  customerStore.fetchCustomers({ per_page: 100 })
 })
 
 const searchQuery = ref('')
@@ -238,7 +239,7 @@ const filteredCustomers = computed(() => {
     return matchesSearch && matchesTier
   })
 })
-console.log(customers.value)
+
 const totalMemberSpent = computed(() => {
   return customers.value.reduce((sum, c) => sum + c.totalSpent, 0)
 })
@@ -404,26 +405,204 @@ function handleCustomerSaved() {
   background-color: #ffffff;
 }
 
+.table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  border-radius: var(--radius-md);
+}
+
+.table-wrapper:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
 .data-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.875rem;
 }
 
 .data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: #f8fafc;
   color: #475569;
   font-weight: 600;
-  padding: 0.75rem 1rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.8rem 1rem;
   border-bottom: 1px solid #e2e8f0;
   text-align: left;
   white-space: nowrap;
 }
 
 .data-table td {
-  padding: 0.875rem 1rem;
+  padding: 0.9rem 1rem;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+}
+
+.table-row {
+  transition: background-color 0.15s ease;
+}
+
+.table-row:hover {
+  background-color: #f8fafc;
+}
+
+.text-center {
+  text-align: center !important;
+}
+
+.text-right {
+  text-align: right !important;
+}
+
+.col-no {
+  width: 3.25rem;
+}
+
+.row-number {
+  font-weight: 500;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.customer-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.customer-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.customer-name {
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.35;
+}
+
+.referral-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 130px;
+}
+
+.referral-code-pill {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  line-height: 1.2;
+}
+
+.referral-empty {
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.referrer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.referrer-label {
+  color: #64748b;
+}
+
+.referrer-code {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: #334155;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 0.08rem 0.35rem;
+  border-radius: 4px;
+}
+
+.contact-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.8rem;
+}
+
+.contact-phone {
+  font-weight: 600;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+
+.contact-email {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.points-cell {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #d97706;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spent-cell {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.visits-cell {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+
+.last-visit-cell {
+  font-size: 0.8rem;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.action-buttons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.empty-icon {
+  color: #cbd5e1;
+  margin: 0 auto 0.5rem;
+}
+
+.empty-title {
+  font-weight: 500;
+  color: #475569;
 }
 
 .avatar-circle {
