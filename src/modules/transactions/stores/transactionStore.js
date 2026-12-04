@@ -8,50 +8,8 @@ import { useSettingsStore, formatInvoicePreview } from '../../settings/stores/se
 export const useTransactionStore = defineStore('transaction', () => {
   const transactions = ref([])
 
-  const shifts = ref([
-    {
-      id: 'shift-102',
-      outletId: 'out-01',
-      cashierId: 'usr-02',
-      cashierName: 'Ahmad Faiz',
-      openedAt: '2026-10-25 08:00:00',
-      closedAt: null,
-      startingCash: 200000,
-      expectedCash: 270000,
-      actualCash: null,
-      cashDifference: 0,
-      status: 'OPEN',
-      notes: 'Shift Pagi - Kasir Utama'
-    },
-    {
-      id: 'shift-101',
-      outletId: 'out-01',
-      cashierId: 'usr-03',
-      cashierName: 'Rian Hidayat',
-      openedAt: '2026-10-24 15:00:00',
-      closedAt: '2026-10-24 23:00:00',
-      startingCash: 200000,
-      expectedCash: 1850000,
-      actualCash: 1850000,
-      cashDifference: 0,
-      status: 'CLOSED',
-      notes: 'Shift Malam - Transaksi ramai, kas pas'
-    },
-    {
-      id: 'shift-100',
-      outletId: 'out-02',
-      cashierId: 'usr-04',
-      cashierName: 'Dina Lestari',
-      openedAt: '2026-10-24 10:00:00',
-      closedAt: '2026-10-24 18:00:00',
-      startingCash: 150000,
-      expectedCash: 1420000,
-      actualCash: 1415000,
-      cashDifference: -5000,
-      status: 'CLOSED',
-      notes: 'Selisih Rp 5.000 karena kekurangan kembalian receh'
-    }
-  ])
+  const shifts = ref([])
+  const outletStore = useOutletStore()
 
   // Getters
   const totalPaidRevenue = computed(() => {
@@ -61,7 +19,11 @@ export const useTransactionStore = defineStore('transaction', () => {
   })
 
   const currentActiveShift = computed(() => {
-    return shifts.value.find(s => s.status === 'OPEN') || null
+    const activeOutletId = outletStore.currentOutletId
+    return shifts.value.find(s =>
+      s.status === 'OPEN' &&
+      (!activeOutletId || !s.outletId || Number(s.outletId) === Number(activeOutletId))
+    ) || null
   })
 
   // Actions
@@ -91,29 +53,40 @@ export const useTransactionStore = defineStore('transaction', () => {
     return shifts.value
   }
 
-  async function fetchTransactions(params = {}) {
+  async function fetchTransactions(params = {}, options = {}) {
     try {
-      const res = await orderService.getOrders(params)
+      const res = await orderService.getOrders(params, options)
       if (res?.data && Array.isArray(res.data)) {
         transactions.value = res.data.map(order => {
           const items = Array.isArray(order.items)
             ? order.items.map(it => ({
+                id: it.product_id || it.id,
+                productId: it.product_id || null,
                 name: it.product_name || it.product?.name || `Item #${it.product_id}`,
-                qty: it.quantity,
-                price: it.unit_price,
-                subtotal: it.subtotal
+                qty: Number(it.quantity) || 1,
+                price: Number(it.unit_price) || 0,
+                subtotal: Number(it.total_amount ?? it.subtotal) || 0
               }))
             : []
           const payment = order.payments?.[0]
+          const rawStatus = String(order.status || '').toLowerCase()
+          const mappedStatus = ['cancelled', 'void', 'refunded'].includes(rawStatus)
+            ? 'VOID'
+            : ['pending', 'draft'].includes(rawStatus)
+              ? 'PENDING'
+              : 'PAID'
+          const rawTimestamp = order.created_at || order.ordered_at || null
+
           return {
             id: order.id,
             invoiceNumber: order.order_number,
             outletId: order.outlet_id,
-            outletName: order.outlet?.name || 'Martabak & Terang Bulan Nusantara',
+            outletName: order.outlet?.name || 'Outlet Utama',
             cashierName: order.cashier?.name || 'Kasir',
             customerName: order.customer?.name || 'Pelanggan Umum',
             customerPhone: order.customer?.phone || '-',
-            date: order.created_at ? String(order.created_at).replace('T', ' ').slice(0, 19) : '',
+            createdAt: rawTimestamp,
+            date: rawTimestamp ? String(rawTimestamp).replace('T', ' ').slice(0, 19) : '',
             items,
             subtotal: Number(order.subtotal) || 0,
             tax: Number(order.tax_amount) || 0,
@@ -122,7 +95,7 @@ export const useTransactionStore = defineStore('transaction', () => {
             paymentMethod: payment?.method ? payment.method.toUpperCase() : 'CASH',
             amountPaid: Number(order.paid_amount) || Number(order.total_amount) || 0,
             change: Number(order.change_amount) || 0,
-            status: order.status === 'cancelled' || order.status === 'void' ? 'VOID' : 'PAID',
+            status: mappedStatus,
             notes: order.notes || ''
           }
         })
@@ -133,9 +106,9 @@ export const useTransactionStore = defineStore('transaction', () => {
     return transactions.value
   }
 
-  async function fetchCurrentShift(params = {}) {
+  async function fetchCurrentShift(params = {}, options = {}) {
     try {
-      const res = await shiftService.getCurrentShift(params)
+      const res = await shiftService.getCurrentShift(params, options)
       if (res?.data) {
         const s = res.data
         const mapped = {
@@ -146,20 +119,27 @@ export const useTransactionStore = defineStore('transaction', () => {
           cashierName: s.cashier_name,
           openedAt: s.opened_at,
           closedAt: s.closed_at,
-          startingCash: s.starting_cash,
-          expectedCash: s.expected_cash,
-          actualCash: s.actual_cash,
-          cashDifference: s.difference || 0,
+          startingCash: Number(s.starting_cash) || 0,
+          expectedCash: Number(s.expected_cash ?? s.starting_cash) || 0,
+          actualCash: s.actual_cash !== null ? Number(s.actual_cash) : null,
+          cashDifference: Number(s.difference) || 0,
           status: s.status ? s.status.toUpperCase() : 'OPEN',
           notes: s.notes
         }
-        const existingIdx = shifts.value.findIndex(item => item.id === s.id)
-        if (existingIdx !== -1) {
-          shifts.value[existingIdx] = mapped
-        } else {
-          shifts.value.unshift(mapped)
-        }
+        shifts.value = shifts.value.filter(item =>
+          item.id !== s.id &&
+          !(item.status === 'OPEN' && (!s.outlet_id || Number(item.outletId) === Number(s.outlet_id)))
+        )
+        shifts.value.unshift(mapped)
         return mapped
+      }
+
+      if (res && res.data === null) {
+        shifts.value = shifts.value.filter(item =>
+          item.status !== 'OPEN' ||
+          (params.outlet_id && Number(item.outletId) !== Number(params.outlet_id))
+        )
+        return null
       }
     } catch (e) {
       console.warn('Backend fetchCurrentShift offline, using local active shift.')

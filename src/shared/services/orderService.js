@@ -4,8 +4,8 @@ export const orderService = {
   /**
    * List orders for tenant (PRD §10.1)
    */
-  async getOrders(params = {}) {
-    return await apiClient.get('/tenant/orders', params)
+  async getOrders(params = {}, options = {}) {
+    return await apiClient.get('/tenant/orders', params, options)
   },
 
   /**

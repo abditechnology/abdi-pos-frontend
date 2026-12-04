@@ -267,11 +267,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // Action: Initialize or restore session from backend (no auto-login)
-  const initAuth = async () => {
-    if (authInitialized.value) {
+  const initAuth = async (force = false) => {
+    if (authInitialized.value && !force) {
       return user.value
     }
-    if (initPromise) {
+    if (initPromise && !force) {
       return initPromise
     }
 
@@ -292,9 +292,13 @@ export const useAuthStore = defineStore('auth', () => {
         apiClient.clearToken()
         user.value = null
       } catch (err) {
-        console.warn('Token sesi tidak valid atau sudah berakhir.')
-        apiClient.clearToken()
-        user.value = null
+        if (err?.status === 401 || err?.status === 403) {
+          console.warn('Token sesi tidak valid atau sudah berakhir.')
+          apiClient.clearToken()
+          user.value = null
+        } else {
+          console.warn('Gagal memverifikasi sesi sementara:', err?.message)
+        }
       } finally {
         authInitialized.value = true
         initPromise = null

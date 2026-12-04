@@ -37,21 +37,24 @@ class ApiClient {
    * Retrieve active bearer token from storage
    */
   getToken() {
-    return localStorage.getItem(this.tokenKey) || sessionStorage.getItem(this.tokenKey) || null
+    const localToken = localStorage.getItem(this.tokenKey)
+    if (localToken) return localToken
+    const sessionToken = sessionStorage.getItem(this.tokenKey)
+    if (sessionToken) {
+      localStorage.setItem(this.tokenKey, sessionToken)
+      sessionStorage.removeItem(this.tokenKey)
+      return sessionToken
+    }
+    return null
   }
 
   /**
-   * Save active bearer token to storage
+   * Save active bearer token to storage (localStorage so active sessions share across tabs)
    */
-  setToken(token, remember = true) {
+  setToken(token, _remember = true) {
     if (token) {
-      if (remember) {
-        localStorage.setItem(this.tokenKey, token)
-        sessionStorage.removeItem(this.tokenKey)
-      } else {
-        sessionStorage.setItem(this.tokenKey, token)
-        localStorage.removeItem(this.tokenKey)
-      }
+      localStorage.setItem(this.tokenKey, token)
+      sessionStorage.removeItem(this.tokenKey)
     } else {
       this.clearToken()
     }
@@ -98,6 +101,7 @@ class ApiClient {
       params = {},
       headers = {},
       signal = null,
+      suppressForbiddenEvent = false,
     } = options
 
     const url = this.buildUrl(endpoint, params)
@@ -157,11 +161,11 @@ class ApiClient {
           if (!json.message || json.message === 'This action is unauthorized.') {
             message = 'Anda tidak memiliki hak akses untuk membuka menu atau melakukan tindakan ini.'
           }
-          if (typeof window !== 'undefined') {
+          if (typeof window !== 'undefined' && !suppressForbiddenEvent) {
             window.dispatchEvent(new CustomEvent('abdi:forbidden', { detail: { message, title: 'Akses Dibatasi' } }))
           }
         } else if (response.status === 402) {
-          if (typeof window !== 'undefined') {
+          if (typeof window !== 'undefined' && !suppressForbiddenEvent) {
             window.dispatchEvent(new CustomEvent('abdi:forbidden', { detail: { message, title: 'Fitur Paket Terbatas' } }))
           }
         }

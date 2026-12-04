@@ -99,7 +99,7 @@
           <div
             v-if="hoveredIndex !== null && chartPoints[hoveredIndex]"
             class="interactive-tooltip"
-            :style="{ left: `${(hoveredIndex / (chartPoints.length - 1)) * 85 + 5}%` }"
+            :style="{ left: `${(hoveredIndex / ((chartPoints.length - 1) || 1)) * 80 + 5}%` }"
           >
             <div class="tooltip-time">{{ chartPoints[hoveredIndex].label }}</div>
             <div class="tooltip-revenue">Rp {{ formatNumber(chartPoints[hoveredIndex].amount) }}</div>
@@ -125,9 +125,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
-import { useTransactionStore } from '../../transactions/stores/transactionStore'
+import { useDashboardStore } from '../stores/dashboardStore'
 
-const transactionStore = useTransactionStore()
+const dashboardStore = useDashboardStore()
 
 const activePeriod = ref('today')
 const hoveredIndex = ref(null)
@@ -139,46 +139,7 @@ const periods = [
 ]
 
 const chartPoints = computed(() => {
-  const txList = (transactionStore.transactions || []).filter(t => t.status === 'PAID')
-
-  if (activePeriod.value === 'today') {
-    const hours = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']
-    return hours.map(h => {
-      const hNum = parseInt(h.split(':')[0], 10)
-      const matching = txList.filter(t => {
-        if (!t.date) return false
-        const tHour = new Date(t.date).getHours()
-        return tHour >= hNum && tHour < hNum + 2
-      })
-      const amount = matching.reduce((sum, t) => sum + (t.total || 0), 0)
-      return { label: h, amount, trx: matching.length }
-    })
-  } else if (activePeriod.value === 'week') {
-    const days = [
-      { label: 'Sen', dayIdx: 1 },
-      { label: 'Sel', dayIdx: 2 },
-      { label: 'Rab', dayIdx: 3 },
-      { label: 'Kam', dayIdx: 4 },
-      { label: 'Jum', dayIdx: 5 },
-      { label: 'Sab', dayIdx: 6 },
-      { label: 'Min', dayIdx: 0 }
-    ]
-    return days.map(d => {
-      const matching = txList.filter(t => {
-        if (!t.date) return false
-        return new Date(t.date).getDay() === d.dayIdx
-      })
-      const amount = matching.reduce((sum, t) => sum + (t.total || 0), 0)
-      return { label: d.label, amount, trx: matching.length }
-    })
-  } else {
-    const weeks = ['Mgg 1', 'Mgg 2', 'Mgg 3', 'Mgg 4']
-    return weeks.map(w => ({
-      label: w,
-      amount: 0,
-      trx: 0
-    }))
-  }
+  return dashboardStore.getSalesChartPoints(activePeriod.value)
 })
 
 const maxAmount = computed(() => {

@@ -43,7 +43,8 @@ export const useInventoryStore = defineStore('inventory', () => {
   }
 
   // Actions
-  const fetchStock = async (params = {}) => {
+  const fetchStock = async (params = {}, options = {}) => {
+    const { silent = false } = options
     isLoading.value = true
     try {
       const queryParams = { per_page: 100, ...params }
@@ -51,7 +52,10 @@ export const useInventoryStore = defineStore('inventory', () => {
         queryParams.outlet_id = outletStore.currentOutletId
       }
 
-      const res = await inventoryService.getStock(queryParams)
+      const res = await inventoryService.getStock(
+        queryParams,
+        silent ? { suppressForbiddenEvent: true } : {}
+      )
       const list = res?.data || (Array.isArray(res) ? res : [])
 
       if (Array.isArray(list)) {
@@ -71,8 +75,10 @@ export const useInventoryStore = defineStore('inventory', () => {
         }))
       }
     } catch (e) {
-      console.error('Gagal mengambil data inventaris dari backend:', e)
-      toast.error('Gagal menyinkronkan data stok dari database server.', 'Koneksi Server')
+      if (!silent) {
+        console.error('Gagal mengambil data inventaris dari backend:', e)
+        toast.error('Gagal menyinkronkan data stok dari database server.', 'Koneksi Server')
+      }
     } finally {
       isLoading.value = false
     }

@@ -11,8 +11,8 @@ export const shiftService = {
   /**
    * Get active open shift for currently logged in cashier
    */
-  async getCurrentShift(params = {}) {
-    return await apiClient.get('/tenant/shifts/current', params)
+  async getCurrentShift(params = {}, options = {}) {
+    return await apiClient.get('/tenant/shifts/current', params, options)
   },
 
   /**

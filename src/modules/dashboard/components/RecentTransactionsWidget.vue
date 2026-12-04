@@ -99,16 +99,17 @@ import { computed } from 'vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
 import BaseBadge from '../../../shared/components/ui/BaseBadge.vue'
 import MoneyDisplay from '../../../shared/components/ui/MoneyDisplay.vue'
-import { useTransactionStore } from '../../transactions/stores/transactionStore'
+import { useDashboardStore, getWibTimeLabel } from '../stores/dashboardStore'
 
-const transactionStore = useTransactionStore()
+const dashboardStore = useDashboardStore()
 
 const transactions = computed(() => {
-  return (transactionStore.transactions || []).slice(0, 5).map(tx => {
+  return (dashboardStore.scopedTransactions || []).slice(0, 5).map(tx => {
+    const timeLabel = getWibTimeLabel(tx.createdAt || tx.date)
     return {
       id: tx.id,
       invoiceNumber: tx.invoiceNumber,
-      time: tx.date ? tx.date.slice(11, 16) + ' WIB' : 'Hari ini',
+      time: timeLabel ? `${timeLabel} WIB` : 'Hari ini',
       outletName: tx.outletName || 'Outlet Utama',
       itemsCount: Array.isArray(tx.items) ? tx.items.reduce((s, it) => s + (it.qty || 1), 0) : 0,
       cashierName: tx.cashierName || 'Kasir',

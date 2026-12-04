@@ -184,15 +184,15 @@
         <div class="shift-summary-box">
           <div class="shift-item">
             <span>Kas Awal:</span>
-            <strong>Rp 250.000</strong>
+            <strong>Rp {{ formatNumber(activeShiftStartingCash) }}</strong>
           </div>
           <div class="shift-item">
-            <span>Total Tunai Terkumpul:</span>
-            <strong>Rp 4.000.000</strong>
+            <span>Total Transaksi Masuk:</span>
+            <strong>Rp {{ formatNumber(activeShiftCashSales) }}</strong>
           </div>
           <div class="shift-item highlight">
             <span>Total Akhir Kas:</span>
-            <strong>Rp 4.250.000</strong>
+            <strong>Rp {{ formatNumber(activeShiftCash) }}</strong>
           </div>
         </div>
       </template>
@@ -201,11 +201,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useOutletStore } from '../../../shared/stores/outletStore'
 import { useTransactionStore } from '../../transactions/stores/transactionStore'
+import { useDashboardStore } from '../stores/dashboardStore'
 import { useToast } from '../../../shared/composables/useToast'
 import { useAuthStore } from '../../../shared/stores/authStore'
 import { canAccessRoles, getAccessDeniedMessage } from '../../../shared/utils/accessControl'
@@ -227,47 +228,39 @@ import LowStockAlertWidget from '../components/LowStockAlertWidget.vue'
 
 const router = useRouter()
 const outletStore = useOutletStore()
-const { currentOutlet } = storeToRefs(outletStore)
+const { currentOutlet, currentOutletId } = storeToRefs(outletStore)
 const transactionStore = useTransactionStore()
+const dashboardStore = useDashboardStore()
 const toast = useToast()
 const authStore = useAuthStore()
 
 const isRefreshing = ref(false)
 
 onMounted(async () => {
-  await Promise.allSettled([
-    transactionStore.fetchTransactions(),
-    transactionStore.fetchCurrentShift()
-  ])
+  await dashboardStore.fetchDashboardData()
 })
 
-const todayRevenue = computed(() => {
-  return (transactionStore.transactions || [])
-    .filter(t => t.status === 'PAID')
-    .reduce((sum, t) => sum + (t.total || 0), 0)
+watch(currentOutletId, async (newId, oldId) => {
+  if (newId !== oldId) {
+    await dashboardStore.fetchDashboardData()
+  }
 })
 
-const todayTransactionCount = computed(() => {
-  return (transactionStore.transactions || [])
-    .filter(t => t.status === 'PAID').length
+const todayRevenue = computed(() => dashboardStore.todayRevenue)
+const todayTransactionCount = computed(() => dashboardStore.todayTransactionCount)
+const todayAvgBasket = computed(() => dashboardStore.todayAvgBasket)
+const activeShiftCash = computed(() => dashboardStore.activeShiftCash)
+const activeShiftCaption = computed(() => dashboardStore.activeShiftCaption)
+
+const activeShiftStartingCash = computed(() => {
+  return Number(transactionStore.currentActiveShift?.startingCash || 0)
 })
 
-const todayAvgBasket = computed(() => {
-  if (todayTransactionCount.value === 0) return 0
-  return Math.round(todayRevenue.value / todayTransactionCount.value)
+const activeShiftCashSales = computed(() => {
+  return Math.max(0, activeShiftCash.value - activeShiftStartingCash.value)
 })
 
-const activeShiftCash = computed(() => {
-  const shift = transactionStore.currentActiveShift
-  if (!shift) return 0
-  return shift.expectedCash || shift.startingCash || 0
-})
-
-const activeShiftCaption = computed(() => {
-  const shift = transactionStore.currentActiveShift
-  if (!shift) return 'Shift belum dibuka'
-  return `Kasir: ${shift.cashierName || 'Kasir'}`
-})
+const formatNumber = (num) => new Intl.NumberFormat('id-ID').format(Number(num) || 0)
 
 // Modals State
 const isAddProductModalOpen = ref(false)
@@ -287,6 +280,7 @@ const productErrors = ref({})
 
 const currentFormattedDate = computed(() => {
   return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -298,10 +292,7 @@ const currentFormattedDate = computed(() => {
 const refreshDashboard = async () => {
   isRefreshing.value = true
   try {
-    await Promise.allSettled([
-      transactionStore.fetchTransactions(),
-      transactionStore.fetchCurrentShift()
-    ])
+    await dashboardStore.fetchDashboardData()
     toast.success('Data metrik dashboard berhasil diperbarui!', 'Sinkronisasi Selesai')
   } finally {
     isRefreshing.value = false
@@ -362,14 +353,30 @@ const saveProduct = () => {
   }, 600)
 }
 
-// Close shift mock
-const executeCloseShift = () => {
-  isClosingShift.value = true
-  setTimeout(() => {
-    isClosingShift.value = false
+// Close active shift
+const executeCloseShift = async () => {
+  const activeShift = transactionStore.currentActiveShift
+  if (!activeShift) {
     isCloseShiftModalOpen.value = false
-    toast.warning('Shift kasir pagi telah berhasil ditutup dan direkap.', 'Shift Ditutup')
-  }, 800)
+    toast.info('Saat ini tidak ada shift kasir yang sedang aktif.', 'Shift Tidak Aktif')
+    return
+  }
+
+  isClosingShift.value = true
+  try {
+    await transactionStore.closeShift({
+      shiftId: activeShift.id,
+      actualCash: activeShiftCash.value,
+      notes: 'Ditutup melalui Dashboard Operasional'
+    })
+    isCloseShiftModalOpen.value = false
+    await dashboardStore.fetchDashboardData()
+    toast.warning('Shift kasir berhasil ditutup dan direkap.', 'Shift Ditutup')
+  } catch (e) {
+    toast.error(e?.message || 'Gagal menutup shift kasir.', 'Gagal Tutup Shift')
+  } finally {
+    isClosingShift.value = false
+  }
 }
 </script>
 

@@ -57,32 +57,11 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
-import { useTransactionStore } from '../../transactions/stores/transactionStore'
+import { useDashboardStore } from '../stores/dashboardStore'
 
-const transactionStore = useTransactionStore()
+const dashboardStore = useDashboardStore()
 
-const products = computed(() => {
-  const itemMap = {}
-  ;(transactionStore.transactions || [])
-    .filter(t => t.status === 'PAID')
-    .forEach(t => {
-      (t.items || []).forEach(it => {
-        const key = it.name
-        if (!itemMap[key]) {
-          itemMap[key] = {
-            id: key,
-            name: it.name,
-            category: 'Menu Utama',
-            soldCount: 0,
-            revenue: 0
-          }
-        }
-        itemMap[key].soldCount += Number(it.qty) || 1
-        itemMap[key].revenue += Number(it.subtotal || (it.qty * it.price)) || 0
-      })
-    })
-  return Object.values(itemMap).sort((a, b) => b.soldCount - a.soldCount).slice(0, 5)
-})
+const products = computed(() => dashboardStore.topProducts)
 
 const maxSold = computed(() => {
   return Math.max(...products.value.map(p => p.soldCount), 1)

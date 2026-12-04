@@ -11,87 +11,73 @@
         </div>
       </div>
 
-      <span class="warning-count-pill">{{ items.length }} Item Kritis</span>
+      <span
+        :class="['warning-count-pill', { 'is-safe': items.length === 0 }]"
+      >
+        {{ items.length > 0 ? `${items.length} Item Kritis` : 'Semua Aman' }}
+      </span>
     </div>
 
     <div class="items-list">
-      <div
-        v-for="item in items"
-        :key="item.id"
-        class="stock-row"
-      >
-        <div class="stock-info">
-          <span class="stock-item-name">{{ item.name }}</span>
-          <span class="stock-category">{{ item.category }} • SKU: {{ item.sku }}</span>
-        </div>
+      <div v-if="items.length === 0" class="empty-stock-state">
+        <AppIcon name="check-circle" :size="30" class="empty-stock-icon" />
+        <p class="empty-stock-title">Semua stok bahan aman</p>
+        <p class="empty-stock-desc">Tidak ada bahan baku di bawah batas minimum saat ini.</p>
+        <router-link to="/app/inventory" class="inventory-link">
+          Kelola Inventaris
+          <AppIcon name="chevron-right" :size="14" />
+        </router-link>
+      </div>
 
-        <div class="stock-status-group">
-          <div class="stock-counter">
-            <span class="stock-remaining">{{ item.currentStock }} {{ item.unit }}</span>
-            <span class="stock-min">Min: {{ item.minStock }} {{ item.unit }}</span>
+      <template v-else>
+        <div
+          v-for="item in displayedItems"
+          :key="item.id"
+          class="stock-row"
+        >
+          <div class="stock-info">
+            <span class="stock-item-name">{{ item.name }}</span>
+            <span class="stock-category">{{ item.category }} • SKU: {{ item.sku }}</span>
           </div>
 
-          <BaseBadge
-            :variant="item.isCritical ? 'danger' : 'warning'"
-            size="sm"
-            :dot="true"
-            :pulse="item.isCritical"
-          >
-            {{ item.isCritical ? 'Kritis' : 'Menipis' }}
-          </BaseBadge>
+          <div class="stock-status-group">
+            <div class="stock-counter">
+              <span class="stock-remaining">{{ item.currentStock }} {{ item.unit }}</span>
+              <span class="stock-min">Min: {{ item.minStock }} {{ item.unit }}</span>
+            </div>
+
+            <BaseBadge
+              :variant="item.isCritical ? 'danger' : 'warning'"
+              size="sm"
+              :dot="true"
+              :pulse="item.isCritical"
+            >
+              {{ item.isCritical ? 'Kritis' : 'Menipis' }}
+            </BaseBadge>
+          </div>
         </div>
-      </div>
+
+        <div class="widget-footer">
+          <router-link to="/app/inventory" class="inventory-link">
+            Lihat Semua di Inventaris ({{ items.length }})
+            <AppIcon name="chevron-right" :size="14" />
+          </router-link>
+        </div>
+      </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed } from 'vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
 import BaseBadge from '../../../shared/components/ui/BaseBadge.vue'
+import { useDashboardStore } from '../stores/dashboardStore'
 
-const items = ref([
-  {
-    id: 1,
-    name: 'Tepung Terigu Segitiga Biru 25kg',
-    sku: 'BHP-TRG-01',
-    category: 'Bahan Baku',
-    currentStock: 3,
-    minStock: 10,
-    unit: 'Sak',
-    isCritical: true
-  },
-  {
-    id: 2,
-    name: 'Keju Cheddar Olahan Prochiz 2kg',
-    sku: 'BHP-KEJ-04',
-    category: 'Bahan Topping',
-    currentStock: 4,
-    minStock: 12,
-    unit: 'Blok',
-    isCritical: true
-  },
-  {
-    id: 3,
-    name: 'Coklat Butir / Ceres Meises Super',
-    sku: 'BHP-MSS-02',
-    category: 'Bahan Topping',
-    currentStock: 6,
-    minStock: 15,
-    unit: 'Kg',
-    isCritical: false
-  },
-  {
-    id: 4,
-    name: 'Kotak Dus Martabak Jumbo Ekstra',
-    sku: 'PKG-BOX-01',
-    category: 'Packaging',
-    currentStock: 45,
-    minStock: 150,
-    unit: 'Pcs',
-    isCritical: false
-  }
-])
+const dashboardStore = useDashboardStore()
+
+const items = computed(() => dashboardStore.lowStockItems)
+const displayedItems = computed(() => items.value.slice(0, 6))
 </script>
 
 <style scoped>
@@ -203,5 +189,58 @@ const items = ref([
 .stock-min {
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.warning-count-pill.is-safe {
+  background-color: var(--success-50);
+  color: var(--success-700);
+  border-color: var(--success-200);
+}
+
+.empty-stock-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 12px;
+  gap: 6px;
+}
+
+.empty-stock-icon {
+  color: var(--success-500);
+  margin-bottom: 4px;
+}
+
+.empty-stock-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.empty-stock-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.widget-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--slate-100);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.inventory-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary-600);
+  text-decoration: none;
+  margin-top: 4px;
+}
+
+.inventory-link:hover {
+  color: var(--primary-700);
 }
 </style>

@@ -4,8 +4,8 @@ export const inventoryService = {
   /**
    * Get current stock levels per outlet
    */
-  async getStock(params = {}) {
-    return await apiClient.get('/tenant/stock', params)
+  async getStock(params = {}, options = {}) {
+    return await apiClient.get('/tenant/stock', params, options)
   },
 
   /**
