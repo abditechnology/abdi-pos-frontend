@@ -211,7 +211,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useProductStore } from '../stores/productStore'
 import BaseButton from '../../../shared/components/ui/BaseButton.vue'
 import BaseInput from '../../../shared/components/ui/BaseInput.vue'
@@ -220,6 +221,8 @@ import ConfirmModal from '../../../shared/components/ui/ConfirmModal.vue'
 import AppIcon from '../../../shared/components/icons/AppIcon.vue'
 import ProductModal from '../components/ProductModal.vue'
 
+const route = useRoute()
+const router = useRouter()
 const productStore = useProductStore()
 
 onMounted(() => {
@@ -227,9 +230,38 @@ onMounted(() => {
   productStore.fetchCategories()
 })
 
+const parseCategoryQuery = (raw) => {
+  if (raw === undefined || raw === null || raw === '' || raw === 'all') {
+    return 'all'
+  }
+  const numericId = Number(raw)
+  return Number.isFinite(numericId) && numericId > 0 ? numericId : 'all'
+}
+
 const searchQuery = ref('')
-const selectedCategory = ref('all')
+const selectedCategory = ref(parseCategoryQuery(route.query.category))
 const selectedStockStatus = ref('all')
+
+watch(
+  () => route.query.category,
+  (newCategory) => {
+    selectedCategory.value = parseCategoryQuery(newCategory)
+  },
+  { immediate: true }
+)
+
+watch(selectedCategory, (newVal) => {
+  const currentQueryVal = parseCategoryQuery(route.query.category)
+  if (newVal === currentQueryVal) return
+
+  const nextQuery = { ...route.query }
+  if (newVal === 'all') {
+    delete nextQuery.category
+  } else {
+    nextQuery.category = String(newVal)
+  }
+  router.replace({ query: nextQuery })
+})
 
 const isModalOpen = ref(false)
 const selectedProduct = ref(null)
@@ -251,7 +283,7 @@ const getMarginPercentage = (price, cost) => {
 const filteredProducts = computed(() => {
   return productStore.products.filter(p => {
     // Filter Category
-    const matchCat = selectedCategory.value === 'all' || p.categoryId === Number(selectedCategory.value)
+    const matchCat = selectedCategory.value === 'all' || Number(p.categoryId) === Number(selectedCategory.value)
 
     // Filter Stock Status
     let matchStock = true
